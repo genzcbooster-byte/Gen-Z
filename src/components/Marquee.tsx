@@ -10,10 +10,11 @@ export const Marquee = ({ text, speed = 30, reverse = false, className = "" }: {
         animate={{ x: reverse ? [0, 1000] : [0, -1000] }}
         transition={{ duration: speed, repeat: Infinity, ease: "linear" }}
       >
-        <span className="text-[1rem] md:text-[1.1rem] font-soehne tracking-widest uppercase px-[2rem] text-current">{text}</span>
-        <span className="text-[1rem] md:text-[1.1rem] font-soehne tracking-widest uppercase px-[2rem] text-current">{text}</span>
-        <span className="text-[1rem] md:text-[1.1rem] font-soehne tracking-widest uppercase px-[2rem] text-current">{text}</span>
-        <span className="text-[1rem] md:text-[1.1rem] font-soehne tracking-widest uppercase px-[2rem] text-current">{text}</span>
+        {[0, 1, 2, 3].map((idx) => (
+          <span key={`marquee-item-${idx}`} className="text-[1rem] md:text-[1.1rem] font-soehne tracking-widest uppercase px-[2rem] text-current">
+            {text}
+          </span>
+        ))}
       </motion.div>
     </div>
   );

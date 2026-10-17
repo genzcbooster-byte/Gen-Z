@@ -1,366 +1,843 @@
-import React from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Link } from 'react-router-dom';
-import * as LucideIcons from 'lucide-react';
+import { 
+  ArrowRight, Sparkles, CheckCircle2, Trophy, Users, Building, 
+  TrendingUp, Award, Zap, Compass, ShieldCheck, ChevronRight, 
+  ExternalLink, MessageCircle, Star, Target, Megaphone, Calendar
+} from 'lucide-react';
 import { Marquee } from '../components/Marquee';
 import { SlotCounter } from '../components/SlotCounter';
 import { BRANDS } from '../data/brands';
+import { LEADERBOARD_DATA } from '../data/leaderboard';
 import { useSEO } from '../hooks/useSEO';
-import { parseMD } from '../lib/markdown';
+import { ApplyModal } from '../components/ApplyModal';
+import { 
+  SparkleDoodle, ArrowDoodle, CrownDoodle 
+} from '../components/Doodles';
 
-// @ts-ignore
-import rawHome from '../content/home.md?raw';
-const { data: homeData } = parseMD(rawHome);
-
-const brandCategories = [
+// Verified Figures (Slot Machine Animation on 200+, 1,00,000+, 100+ Brand Campaigns)
+const STATS = [
   {
-    index: "01",
-    title: "Youth Marketing",
-    iconName: "Target",
-    description: "Unlock direct penetration into college campuses. We design high-impact micro-influencer campaigns and localized experiential setups to make your brand the student default."
+    value: "200",
+    suffix: "+",
+    useSlotCounter: true,
+    label: "Colleges Pan-India",
+    context: "Campuses with active Genzverse student ambassadors"
   },
   {
-    index: "02",
-    title: "Creator Marketing",
-    iconName: "Tv",
-    description: "Activate hyper-local student creators who speak the native language of Gen Z. From authentic reels to viral challenges, we script organic narratives that convert attention."
+    value: "1,00,000",
+    suffix: "+",
+    useSlotCounter: true,
+    label: "Active Student Ambassadors",
+    context: "Ambitious campus leaders and creators in our force"
   },
   {
-    index: "03",
-    title: "Brand Activations",
-    iconName: "Sparkles",
-    description: "Immersive experiential campaigns built inside college fests and campus clusters. We craft real-world touchpoints that connect students with your brand physically."
+    value: "100",
+    suffix: "+",
+    useSlotCounter: true,
+    label: "Brand Campaigns Executed",
+    context: "For Dell, Samsung, Gemini, ASUS, EatSure & more"
   },
   {
-    index: "04",
-    title: "Campaign Workforce",
-    iconName: "Users",
-    description: "Power your ground campaigns with elite student workforces. Highly organized, fast-deploying team of student leaders, event hosts, and campus coordinators on-demand."
-  },
-  {
-    index: "05",
-    title: "Consumer Research",
-    iconName: "Search",
-    description: "Get real-time raw feedback from the youth demographic. We run focus groups, quantitative surveys, and trend mapping directly inside our massive community channels."
-  },
-  {
-    index: "06",
-    title: "TSF The Samvidhan Forum",
-    iconName: "Award",
-    description: "A prestigious social impact and civic dialogue initiative across top tier colleges, bringing together tomorrow's leaders to discuss nation-building and policy."
+    value: "1,69,107",
+    prefix: "₹",
+    suffix: "+",
+    useSlotCounter: true,
+    label: "Highest Student Payout",
+    context: "Transparent earnings credited via direct bank/UPI"
   }
 ];
 
-const studentCategories = [
+// Why Join: 4 Core Benefits
+const BENEFITS = [
   {
-    index: "01",
-    title: "Paid Gigs",
-    iconName: "IndianRupee",
-    description: "Earn while you learn. Get matched with leading national and global brands for paid marketing, campus activations, research, and creative gigs."
+    id: "brand-exposure",
+    number: "01",
+    title: "Brand Exposure",
+    headline: "Direct Partnerships with Global Giants",
+    description: "Get appointed to lead high-profile initiatives on your campus for industry heavyweights like Dell Gaming, Samsung AI, Google Gemini, and ASUS ROG.",
+    highlight: "Dell · Samsung · Gemini · ASUS · EatSure",
+    badge: "Resume Gold"
   },
   {
-    index: "02",
-    title: "Campus Ambassador Programs",
-    iconName: "Compass",
-    description: "Represent India's biggest brands on your campus. Gain leadership experience, expand your network, and build a stellar resume with exclusive credentials."
+    id: "skill-development",
+    number: "02",
+    title: "Skill Development",
+    headline: "Real Experiential Marketing & Leadership",
+    description: "Move beyond theoretical college clubs. Gain hands-on mastery in on-ground event management, micro-influencer scripting, viral distribution, and team leadership.",
+    highlight: "Live Production · Budgeting · Public Speaking",
+    badge: "Career Ready"
   },
   {
-    index: "03",
-    title: "Creator Opportunities",
-    iconName: "Zap",
-    description: "Level up your creator journey. Gain access to brand sponsorships, exclusive content workshops, professional creator equipment, and creative mentorship."
+    id: "flexible-opportunities",
+    number: "03",
+    title: "Flexible Opportunities",
+    headline: "Work Completely on Your Own Schedule",
+    description: "Academics always come first. Choose projects that fit around your class timetable, semester exams, and assignment deadlines with zero penalties or mandatory hours.",
+    highlight: "100% Student-First · Exam Friendly",
+    badge: "Zero Stress"
   },
   {
-    index: "04",
-    title: "Events & Experiences",
-    iconName: "PartyPopper",
-    description: "Get VIP access to premium concerts, student summits, campus workshops, and high-energy networking events with top industry mentors."
+    id: "community",
+    number: "04",
+    title: "Vibrant Community",
+    headline: "National Network of 1,00,000+ Student Leaders",
+    description: "Exchange ideas, collaborate on content, and build lifelong connections with the sharpest college creators, society heads, and student innovators across 50+ Indian cities.",
+    highlight: "Delhi · Mumbai · Bengaluru · Pune · 50+ Cities",
+    badge: "Elite Peers"
+  }
+];
+
+// Campaign Cards: 4 Core Campaign Types
+const CAMPAIGN_TYPES = [
+  {
+    id: "brand-activations",
+    title: "Brand Activations",
+    tagline: "Immersive Campus Fests & Experiential Zones",
+    description: "High-octane physical brand installations, gaming tournament arenas, and product experience centers built directly inside major university fests.",
+    examples: [
+      { name: "Dell Gaming Tour", stat: "750+ Campus Gamers", city: "9 Cities" },
+      { name: "ASUS ROG Fest", stat: "300+ Live Participants", city: "Multi-City" }
+    ],
+    accent: "from-[#FFB6D5]/20 to-transparent",
+    deliverable: "Physical Product Demos & Footfall"
   },
   {
-    index: "05",
-    title: "Career Growth",
-    iconName: "TrendingUp",
-    description: "Bridge the gap from campus to corporate. Access exclusive internships, career mentoring programs, letter of recommendations, and soft skill training."
+    id: "influencer-campaigns",
+    title: "Influencer Campaigns",
+    tagline: "High-Converting Student Creator Waves",
+    description: "Hyper-local reels, TikTok-style UGC, and Instagram story takeovers produced by students who understand what genuinely resonates with Gen-Z peers.",
+    examples: [
+      { name: "District App Wave", stat: "4,000+ Stories Posted", city: "Pan-India" },
+      { name: "Bombay Shaving Co", stat: "Viral College Reels", city: "Campus Wide" }
+    ],
+    accent: "from-[#FF80AB]/20 to-transparent",
+    deliverable: "Organic Engagement & Social Hype"
+  },
+  {
+    id: "campus-promotions",
+    title: "Campus Promotions",
+    tagline: "Targeted Student Actions & App Adoption",
+    description: "Hyper-targeted student signup drives, event ticket reservations, food fest sampling, and verified app downloads driven by trusted campus peers.",
+    examples: [
+      { name: "Zuno Youth Rollout", stat: "5,000+ Verified Actions", city: "Top Universities" },
+      { name: "EatSure Craving Wave", stat: "1,500+ Verified Orders", city: "Campus Clusters" }
+    ],
+    accent: "from-[#FFB6D5]/20 to-transparent",
+    deliverable: "Measurable Conversions & Signups"
+  },
+  {
+    id: "ambassador-programs",
+    title: "Ambassador Programs",
+    tagline: "Semester-Long Campus Representation",
+    description: "Dedicated campus leadership councils who represent partner brands year-round, run collegiate tech chapters, and manage university partnerships.",
+    examples: [
+      { name: "Gemini AI Campus Hub", stat: "1,510 New Active Members", city: "Tech Campuses" },
+      { name: "Royal Enfield Tour", stat: "5 North-East Colleges", city: "Guwahati" }
+    ],
+    accent: "from-[#FFA4C8]/20 to-transparent",
+    deliverable: "Long-term Brand Loyalty"
+  }
+];
+
+// Verified Student Testimonials from Actual Network
+const TESTIMONIALS = [
+  {
+    name: "Surya",
+    college: "Delhi University",
+    city: "Delhi",
+    role: "Top Campus Ambassador",
+    earnings: "₹1,69,107 Earned",
+    quote: "Representing tech and gaming brands on campus completely redefined my college journey. I gained hands-on marketing leadership, ran massive multi-college tournaments, and funded my entire final year."
+  },
+  {
+    name: "Navya",
+    college: "IP University",
+    city: "Delhi",
+    role: "Brand Activations Lead",
+    earnings: "₹97,000 Earned",
+    quote: "The flexibility is what makes Genzverse special. I scheduled brand activations between my classes and never missed an exam. Real brands, direct UPI payouts, and legitimate experience for my resume."
+  },
+  {
+    name: "Kaustav",
+    college: "Cotton University",
+    city: "Guwahati",
+    role: "Regional Campus Lead",
+    earnings: "₹30,000 Earned",
+    quote: "Managing the Royal Enfield Guwahati college expedition was incredible. Genzverse trusts students with real marketing autonomy, professional equipment, and prompt earnings."
+  },
+  {
+    name: "Ganesh",
+    college: "Mumbai University",
+    city: "Mumbai",
+    role: "Campus Event Host",
+    earnings: "₹21,100 Earned",
+    quote: "No joining fees, no false promises. You work on high-energy campaigns with brands like Dell and EatSure, and payouts hit your account transparently within days."
+  },
+  {
+    name: "Sairaj",
+    college: "Pune University",
+    city: "Pune",
+    role: "Student Creator",
+    earnings: "₹12,260 Earned",
+    quote: "I learned more about experiential marketing and creator distribution in 3 months with Genzverse than any textbook taught me. It's the ultimate launchpad for Indian students."
   }
 ];
 
 export const Home = () => {
   useSEO({
-    title: "Genzverse | India's Leading Student First Marketing Ecosystem",
-    description: "Genzverse bridges the gap between top brands and the massive Indian student community. India's coolest student community through 1,0,000+ campus ambassadors.",
-    keywords: "youth marketing agency, student marketing india, campus ambassador program, gen z branding, college influencer marketing",
-    image: "https://i.postimg.cc/cCN86MQF/Untitled-design-3-removebg-preview.png"
+    title: "Genzverse | Connecting Brands with Youth",
+    description: "Connect with India's leading brands, lead campus ambassador campaigns, and earn real student payouts across 200+ colleges.",
+    keywords: "genzverse, campus ambassador india, student marketing ecosystem, student earnings, college brand activations"
   });
 
-  const monoColors = ['bg-white', 'bg-zinc-50', 'bg-zinc-100'];
+  const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+  const [selectedRoleForModal, setSelectedRoleForModal] = useState('ambassador');
+  const [activeFaq, setActiveFaq] = useState<number | null>(null);
+
+  // Listen to global open-apply-modal event dispatched from Navbar/Footer
+  useEffect(() => {
+    const handleOpen = () => {
+      setSelectedRoleForModal('ambassador');
+      setIsApplyModalOpen(true);
+    };
+    window.addEventListener('open-apply-modal', handleOpen);
+    return () => window.removeEventListener('open-apply-modal', handleOpen);
+  }, []);
+
+  const openApplyWithRole = (role: string) => {
+    setSelectedRoleForModal(role);
+    setIsApplyModalOpen(true);
+  };
+
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
   return (
-    <div className="overflow-x-hidden bg-white dark:bg-[#0a0a0a] text-black dark:text-white transition-colors duration-300">
-      {/* Hero Section */}
-      <section className="h-screen bg-white dark:bg-[#0a0a0a] flex flex-col items-center justify-center px-[1.5em] md:px-[5em] relative overflow-hidden text-center transition-colors duration-300">
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          <div className="absolute inset-0 bg-pattern-grid text-black/5 dark:text-white/5 opacity-20" />
-          <div className="absolute -top-[5rem] -left-[5rem] w-[37.5rem] h-[37.5rem] bg-zinc-200/50 dark:bg-zinc-800/10 blur-[7.5rem] rounded-full animate-liquid-morph-1 will-change-transform" />
-          <div className="absolute -bottom-[5rem] -right-[5rem] w-[31.25rem] h-[31.25rem] bg-zinc-300/40 dark:bg-zinc-900/10 blur-[6.25rem] rounded-full animate-liquid-morph-2 will-change-transform" />
-        </div>
+    <div className="bg-[#08080C] text-white selection:bg-[#FFB6D5] selection:text-[#08080C] min-h-screen overflow-x-hidden relative">
+      {/* Blended Checks Background Layer */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div className="absolute inset-0 bg-checks-blended opacity-40" />
+        <div className="absolute inset-0 bg-checks-checkerboard opacity-60" />
+        {/* Soft radial vignette blending checks smoothly across the dark canvas */}
+        <div 
+          className="absolute inset-0" 
+          style={{
+            background: 'radial-gradient(ellipse 90% 80% at 50% 20%, transparent 15%, rgba(8, 8, 12, 0.4) 55%, rgba(8, 8, 12, 0.85) 100%)'
+          }}
+        />
+      </div>
 
-        <div className="z-10 flex flex-col items-center w-full max-w-4xl mx-auto">
-          <div className="inline-block bg-black/5 dark:bg-white/5 text-black dark:text-white border border-black/10 dark:border-white/10 rounded-full px-4 py-1.5 mb-[1.5rem] text-[0.7rem] md:text-[0.75rem] font-soehne font-bold uppercase tracking-widest backdrop-blur-md transition-colors duration-300">
-            {homeData.hero_tag || "Student First Marketing Ecosystem"}
-          </div>
-          <h1 className="font-canela text-[3rem] md:text-[4.5rem] lg:text-[5.5rem] font-bold leading-[1.0] mb-[1.5rem] text-black dark:text-white tracking-tight transition-colors duration-300">
-            {homeData.hero_title_line1 || "INDIA'S"} <br />
-            <span className="italic font-normal text-[2.75rem] md:text-[4.25rem] lg:text-[5.25rem] text-zinc-600 dark:text-zinc-400 tracking-normal transition-colors duration-300">{homeData.hero_title_line2 || "COOLEST"}</span> <br />
-            <span className="text-black dark:text-white uppercase font-extrabold tracking-tighter transition-colors duration-300">{homeData.hero_title_highlight || "STUDENT COMMUNITY."}</span>
-          </h1>
-          <p className="text-zinc-500 dark:text-zinc-400 font-soehne text-[1.06rem] md:text-[1.15rem] mb-[2.5rem] max-w-[36rem] leading-relaxed transition-colors duration-300">
-            {homeData.hero_subtitle || "// Scaling Potential"}
-          </p>
-        </div>
+      {/* =========================================================================
+          SECTION 2: HERO SECTION
+          "Welcome to Genzverse" on the left & Baby pink Genzverse Logo on the right
+      ========================================================================= */}
+      <section className="relative z-10 pt-16 pb-16 md:pt-24 md:pb-24 px-4 sm:px-6 md:px-12 overflow-hidden">
+        {/* Subtle Ambient Pink Glow Backdrops */}
+        <div className="absolute top-1/4 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[38rem] h-[38rem] bg-[#FFB6D5]/10 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute top-10 right-10 w-80 h-80 bg-[#FFB6D5]/15 rounded-full blur-[100px] pointer-events-none" />
 
-        <div className="absolute bottom-0 left-0 w-full bg-zinc-50 dark:bg-zinc-900 border-t border-black/10 dark:border-white/10 z-20 transition-colors duration-300">
-          <Marquee text={homeData.hero_marquee || "GENZVERSE • INDIA'S #1 STUDENT FIRST MARKETING ECOSYSTEM • SINCE MAY 2024 • CAMPUS TO CAMPAIGN • VERIFIED RESULTS • "} />
-        </div>
-      </section>
+        <div className="max-w-[80rem] mx-auto relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 xl:gap-20 items-center">
+            
+            {/* LEFT SIDE: "Welcome to Genzverse" headline, copy, and CTAs */}
+            <div className="lg:col-span-7 flex flex-col items-start text-left">
+              {/* Trust Kicker with Doodles */}
+              <div className="inline-flex items-center gap-2 text-xs font-soehne font-bold uppercase tracking-wider text-[#FFB6D5] bg-[#FFB6D5]/10 border border-[#FFB6D5]/20 rounded-full px-4 py-1.5 mb-6 backdrop-blur-md">
+                <SparkleDoodle className="w-3.5 h-3.5 text-[#FFB6D5]" />
+                <span>India's #1 Student Marketing Ecosystem</span>
+                <span className="text-zinc-500 font-normal">·</span>
+                <span className="text-zinc-300">2026 Batch Live</span>
+              </div>
 
-      {/* Stats Slam */}
-      <section className="bg-white dark:bg-[#0a0a0a] text-black dark:text-white py-[5em] px-[1.5em] md:px-[5em] border-y border-zinc-200 dark:border-white/10 relative overflow-hidden transition-colors duration-300">
-        <div className="absolute top-0 right-0 w-[16rem] h-[16rem] bg-black/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-[8rem]" />
-        <div className="flex flex-col items-center text-center mb-[4rem]">
-          <h2 className="font-canela text-[2.5rem] md:text-[3.5rem] lg:text-[4rem] font-extrabold uppercase tracking-tight mb-[0.5rem] relative z-10 text-black dark:text-white transition-colors duration-300">{homeData.stats_heading || "OUR NETWORK"}</h2>
-          <div className="w-[4rem] h-[0.25rem] bg-black dark:bg-white relative z-10 transition-colors" />
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10 mb-[4rem] max-w-[72rem] mx-auto">
-          {(homeData.stats || []).map((stat: any, i: number) => {
-            const currentBg = monoColors[i % monoColors.length];
-            return (
-              <div
-                key={i}
-                className={`rounded-[2rem] border border-zinc-200 dark:border-white/10 p-8 pt-12 relative group ${currentBg} dark:bg-zinc-900/40 flex flex-col items-center justify-center text-center transition-all duration-500 hover:-translate-y-1 hover:shadow-xl hover:border-zinc-300 dark:hover:border-white/20 overflow-hidden`}
-              >
-                <div className="text-[3rem] md:text-[3.5rem] lg:text-[4rem] font-soehne font-semibold text-black dark:text-white mb-2 leading-none tracking-tight transition-colors">
-                  <SlotCounter value={stat.value} suffix={stat.suffix} />
+              {/* Main Headline - Ultra Bold Maximalist Gen Z Aesthetic */}
+              <div className="relative mb-6">
+                {/* Floating Gen Z mini-tag */}
+                <div className="inline-block mb-3">
+                  <span className="text-[10px] sm:text-xs font-unbounded font-black tracking-widest uppercase bg-[#FFB6D5] text-[#08080C] px-3 py-1 rounded-sm rotate-[-2deg] shadow-[3px_3px_0px_#FFA4C8] inline-flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#08080C] animate-ping" />
+                    GEN-Z TAKEOVER
+                  </span>
                 </div>
-                <div className="text-[0.9rem] font-soehne font-medium leading-tight text-zinc-500 dark:text-zinc-400 uppercase tracking-widest transition-colors">{stat.label}</div>
-                <div className="absolute top-4 right-4 bg-zinc-950 dark:bg-zinc-50 text-white dark:text-black px-3 py-1 text-[0.625rem] font-soehne font-extrabold tracking-widest uppercase rounded-full border border-black/10 dark:border-white/10 transition-colors duration-300">
-                  {stat.note}
+
+                <h1 className="font-unbounded tracking-tight leading-[0.98] select-none">
+                  {/* Line 1: CONNECTING BRANDS */}
+                  <span className="block text-4xl sm:text-6xl md:text-7xl xl:text-8xl font-black uppercase text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)]">
+                    Connecting <span className="text-zinc-100">Brands</span>
+                  </span>
+                  
+                  {/* Line 2: WITH YOUTH - Maximalist Baby Pink & White Highlight */}
+                  <span className="block mt-1 sm:mt-2 text-4xl sm:text-6xl md:text-7xl xl:text-8xl font-black uppercase">
+                    <span className="text-white/80 font-bold lowercase tracking-normal italic font-accent text-3xl sm:text-5xl md:text-6xl mr-2 sm:mr-3 align-middle">
+                      with
+                    </span>
+                    <span className="relative inline-block">
+                      <span className="text-[#FFB6D5] drop-shadow-[0_0_30px_rgba(255,182,213,0.5)]">
+                        YOUTH
+                      </span>
+                      {/* Maximalist Underline Doodle Accent */}
+                      <svg className="absolute -bottom-2 sm:-bottom-3 left-0 w-full h-3 sm:h-4 text-[#FFA4C8]" viewBox="0 0 200 12" fill="none" preserveAspectRatio="none">
+                        <path d="M2 9C50 2 150 2 198 8" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+                      </svg>
+                    </span>
+                    <span className="text-[#FFB6D5] ml-1">.</span>
+                  </span>
+                </h1>
+              </div>
+
+              {/* Concise Homepage Hero Copy in older body font (font-soehne) */}
+              <p className="text-base sm:text-lg font-soehne text-zinc-300 max-w-xl leading-relaxed mb-8">
+                Connect with India’s leading brands, lead campaigns on your campus, and earn real money while building your career. Join 1,00,000+ student ambassadors shaping youth culture across 200+ colleges.
+              </p>
+
+              {/* Explicit Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto relative">
+                {/* 1. Primary Pink Apply Now Button */}
+                <button
+                  onClick={() => openApplyWithRole('ambassador')}
+                  className="w-full sm:w-auto bg-[#FFB6D5] hover:bg-white text-[#08080C] font-soehne font-extrabold text-sm sm:text-base px-8 py-4 rounded-full transition-all duration-300 flex items-center justify-center gap-2.5 shadow-[0_0_25px_rgba(255,182,213,0.35)] hover:shadow-[0_0_35px_rgba(255,182,213,0.55)] hover:-translate-y-1 cursor-pointer group"
+                >
+                  <span>Apply Now</span>
+                  <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                </button>
+
+                {/* 2. Explore Roles Button */}
+                <button
+                  onClick={() => scrollToSection('campaigns')}
+                  className="w-full sm:w-auto bg-[#12121A] hover:bg-[#1A1A24] text-white border border-white/20 hover:border-[#FFB6D5]/50 font-soehne font-bold text-sm sm:text-base px-7 py-4 rounded-full transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Explore Roles</span>
+                  <ChevronRight size={18} className="text-[#FFB6D5]" />
+                </button>
+
+                {/* Playful curved arrow doodle pointing to Apply Now */}
+                <div className="hidden xl:block absolute -right-28 -top-8 pointer-events-none text-left">
+                  <ArrowDoodle className="w-16 h-12 text-[#FFB6D5]" />
+                  <span className="text-[11px] font-soehne font-bold text-[#FFB6D5] block -mt-1 ml-4 tracking-wider uppercase">
+                    Zero Fees
+                  </span>
                 </div>
               </div>
-            );
-          })}
+            </div>
+
+            {/* RIGHT SIDE: Baby Pink Genzverse Logo - sized harmoniously with generous breathing room */}
+            <div className="lg:col-span-5 flex items-center justify-center lg:justify-end relative lg:pl-6">
+              <div className="relative flex items-center justify-center group">
+                <img 
+                  src="/logo.png" 
+                  alt="Genzverse Logo" 
+                  className="relative w-52 sm:w-64 md:w-72 lg:w-[19rem] xl:w-[21.5rem] h-auto object-contain transition-transform duration-500 hover:scale-105" 
+                />
+              </div>
+            </div>
+
+          </div>
         </div>
 
-        <div className="flex justify-center relative z-10">
-          <Link 
-            to={homeData.stats_cta_link || "/work"}
-            className="bg-black dark:bg-white text-white dark:text-black px-[3rem] py-[1.25rem] rounded-full font-soehne font-bold uppercase tracking-wider text-[1.1rem] hover:-translate-y-[0.25rem] hover:shadow-2xl transition-all duration-300"
-          >
-            {homeData.stats_cta || "SEE OUR CASE STUDIES →"}
-          </Link>
+        {/* Brand Partner Strip under Hero */}
+        <div className="max-w-[80rem] mx-auto mt-16 sm:mt-20 pt-8 border-t border-white/10">
+          <div className="text-center text-xs font-soehne font-semibold uppercase tracking-widest text-zinc-500 mb-6">
+            Trusted by Leading Global & National Brands
+          </div>
+          <div className="bg-[#0C0C12] border border-white/10 rounded-2xl py-3 overflow-hidden">
+            <Marquee 
+              text={BRANDS.map(b => b.name).join("  •  ") + "  •  "} 
+              speed={28} 
+              className="text-sm font-soehne font-bold text-zinc-300 uppercase tracking-widest"
+            />
+          </div>
         </div>
       </section>
 
-      {/* What We Do */}
-      <section className="bg-white dark:bg-[#0a0a0a] py-[6em] px-[1.5em] md:px-[5em] relative overflow-hidden border-b border-black/10 dark:border-white/10 transition-colors duration-300">
-        <div className="absolute inset-0 bg-pattern-grid text-black/5 dark:text-white/5 opacity-10 pointer-events-none" />
-        
-        {/* Section Heading in Canela Display */}
-        <div className="flex flex-col items-center text-center mb-[3.5rem]">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="font-canela text-[3rem] md:text-[4rem] lg:text-[4.5rem] font-bold text-black dark:text-white lowercase tracking-tight transition-colors"
-          >
-            {homeData.services_heading_start || "What we"} <span className="text-black dark:text-white italic font-light lowercase font-canela tracking-normal border-b border-black dark:border-white pb-0.5">{homeData.services_heading_highlight || "actually"}</span> {homeData.services_heading_end || "do."}
-          </motion.h2>
-        </div>
-
-        {/* Brand Mantra / Copy in Canela Display */}
-        <div className="max-w-[54rem] mx-auto text-center mb-24 px-4">
-          <p className="font-canela text-[1.8rem] md:text-[2.6rem] text-black dark:text-white leading-tight font-light tracking-tight transition-colors">
-            We connect students with leading brands through <span className="italic text-zinc-600 dark:text-zinc-400 font-normal">paid opportunities</span>, real-world experiences, and <span className="italic text-zinc-600 dark:text-zinc-400 font-normal">career growth</span>.
-          </p>
-        </div>
-
-        {/* Liquid Glass Background Blobs */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-          <div className="absolute top-[20%] left-[10%] w-[25rem] h-[25rem] bg-indigo-500/5 blur-[8rem] rounded-full animate-liquid-morph-1" />
-          <div className="absolute bottom-[20%] right-[10%] w-[30rem] h-[30rem] bg-emerald-500/5 blur-[9rem] rounded-full animate-liquid-morph-2" />
-          <div className="absolute top-[50%] left-[50%] -translate-x-1/2 -translate-y-1/2 w-[28rem] h-[28rem] bg-rose-500/5 blur-[8rem] rounded-full animate-liquid-morph-1" />
-        </div>
-
-        {/* CATEGORY 2: FOR STUDENTS */}
-        <div className="max-w-[72rem] mx-auto relative z-10 mb-24">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 border-b border-black/10 dark:border-white/10 pb-6">
-            <div>
-              <h3 className="font-canela text-[2.4rem] md:text-[3rem] font-bold text-black dark:text-white tracking-tight transition-colors">
-                For Students
-              </h3>
-              <p className="font-soehne text-zinc-500 text-xs tracking-widest uppercase mt-1">
-                // Gateway to elite brand networks & growth avenues
-              </p>
+      {/* =========================================================================
+          SECTION 3: IMPACT STATS
+          Subheadings in older font (font-canela) & Body in older font (font-soehne)
+      ========================================================================= */}
+      <section className="py-16 md:py-24 px-4 sm:px-6 md:px-12 bg-[#0A0A0F] border-y border-white/10 relative">
+        <div className="max-w-[80rem] mx-auto">
+          
+          <div className="text-center max-w-2xl mx-auto mb-14">
+            <div className="inline-flex items-center gap-2 text-xs font-soehne font-bold uppercase tracking-wider text-[#FFB6D5] mb-2">
+              <SparkleDoodle className="w-3.5 h-3.5 text-[#FFB6D5]" />
+              Verified Community Impact
             </div>
-            <span className="font-soehne text-[0.8rem] text-zinc-600 dark:text-zinc-400 tracking-wider uppercase border border-black/10 dark:border-white/10 px-4 py-1.5 rounded-full bg-zinc-100/50 dark:bg-white/5 mt-4 md:mt-0 backdrop-blur-md transition-colors">
-              [Opportunities]
-            </span>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-canela font-bold tracking-tight text-white">
+              Numbers Backed by <span className="text-[#FFB6D5]">Real Results</span>
+            </h2>
+            <p className="text-sm font-soehne text-zinc-400 mt-2">
+              Every figure published is directly verified across our campus rosters and transparent payout records.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-            {studentCategories.map((category, index) => {
-              const Icon = (LucideIcons as any)[category.iconName] || LucideIcons.Zap;
-              return (
-                <div 
-                  key={index}
-                  className="rounded-[2rem] p-8 glass-liquid-card transition-all duration-500 flex flex-col justify-between group relative overflow-hidden hover:border-black/25 dark:hover:border-white/20 hover:shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:-translate-y-1"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-black/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
-                  <div className="relative z-10">
-                    <div className="flex justify-between items-center mb-6">
-                      <div className="p-3 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl text-zinc-700 dark:text-zinc-300 group-hover:text-black dark:group-hover:text-white transition-colors duration-300 group-hover:scale-110 transform">
-                        <Icon size="1.25rem" />
-                      </div>
-                      <span className="font-canela text-[2.5rem] text-zinc-200 dark:text-zinc-800 group-hover:text-black/10 transition-colors duration-500 select-none font-bold leading-none">
-                        {category.index}
-                      </span>
-                    </div>
-                    <h4 className="font-canela text-[1.45rem] md:text-[1.6rem] font-bold text-black dark:text-white tracking-tight mb-3 transition-colors">
-                      {category.title}
-                    </h4>
-                    <p className="font-soehne text-[0.875rem] text-zinc-600 dark:text-zinc-400 font-light leading-relaxed transition-colors">
-                      {category.description}
-                    </p>
+          {/* 4 Impact Stat Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {STATS.map((stat, i) => (
+              <div
+                key={i}
+                className="bg-[#0F0F16] border border-white/10 hover:border-[#FFB6D5]/40 rounded-3xl p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_30px_rgba(255,182,213,0.08)] flex flex-col justify-between group"
+              >
+                <div>
+                  <div className="text-xs font-soehne font-semibold text-zinc-500 uppercase tracking-widest mb-3">
+                    0{i + 1} · Metric
+                  </div>
+                  <div className="text-4xl sm:text-5xl font-soehne font-semibold tracking-tight text-white group-hover:text-[#FFB6D5] transition-colors">
+                    {stat.useSlotCounter ? (
+                      <SlotCounter value={stat.value} prefix={(stat as any).prefix} suffix={stat.suffix} />
+                    ) : (
+                      stat.value
+                    )}
+                  </div>
+                  <div className="text-base font-soehne font-bold text-white mt-2">
+                    {stat.label}
                   </div>
                 </div>
-              );
-            })}
+
+                <div className="mt-6 pt-4 border-t border-white/10 text-xs font-soehne text-zinc-400 leading-relaxed">
+                  {stat.context}
+                </div>
+              </div>
+            ))}
           </div>
 
-          <div className="flex justify-center">
-            <Link 
-              to="/join-now"
-              className="group inline-flex items-center gap-3 bg-black dark:bg-white text-white dark:text-black px-8 py-4 rounded-full font-soehne font-bold uppercase tracking-wider text-[0.95rem] hover:-translate-y-1 hover:shadow-[0_12px_30px_rgba(0,0,0,0.15)] transition-all duration-300"
+          {/* Payout Transparency Link */}
+          <div className="mt-10 text-center">
+            <Link
+              to="/students"
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-soehne font-bold text-[#FFB6D5] hover:text-white transition-colors"
             >
-              Join the community now <LucideIcons.ArrowRight size="1.1rem" className="group-hover:translate-x-1 transition-transform" />
+              <span>Explore Verified Hall of Fame & Top Earners</span>
+              <ArrowRight size={15} />
             </Link>
           </div>
         </div>
+      </section>
 
-        {/* CATEGORY 1: FOR BRANDS */}
-        <div className="max-w-[72rem] mx-auto relative z-10">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 border-b border-black/10 dark:border-white/10 pb-6">
+      {/* =========================================================================
+          SECTION 4: WHY JOIN
+          Subheadings in older font (font-canela) & Body in older font (font-soehne)
+      ========================================================================= */}
+      <section className="py-20 md:py-28 px-4 sm:px-6 md:px-12 relative overflow-hidden">
+        {/* Subtle background glow */}
+        <div className="absolute top-1/2 left-0 w-80 h-80 bg-[#FFB6D5]/5 rounded-full blur-[120px] pointer-events-none" />
+
+        <div className="max-w-[80rem] mx-auto">
+          
+          {/* Section Header */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6 border-b border-white/10 pb-8">
             <div>
-              <h3 className="font-canela text-[2.4rem] md:text-[3rem] font-bold text-black dark:text-white tracking-tight transition-colors">
-                For Brands
-              </h3>
-              <p className="font-soehne text-zinc-500 text-xs tracking-widest uppercase mt-1">
-                // B2B Solutions & Localized Youth Operations at Scale
-              </p>
+              <div className="inline-flex items-center gap-2 text-xs font-soehne font-bold uppercase tracking-wider text-[#FFB6D5] mb-2">
+                <SparkleDoodle className="w-3.5 h-3.5 text-[#FFB6D5]" />
+                The Ambassador Advantage
+              </div>
+              <h2 className="text-3xl sm:text-5xl font-canela font-bold tracking-tight text-white">
+                Why Top Students <span className="text-[#FFB6D5]">Join Genzverse</span>
+              </h2>
             </div>
-            <span className="font-soehne text-[0.8rem] text-zinc-600 dark:text-zinc-400 tracking-wider uppercase border border-black/10 dark:border-white/10 px-4 py-1.5 rounded-full bg-zinc-100/50 dark:bg-white/5 mt-4 md:mt-0 backdrop-blur-md transition-colors">
-              [B2B Solutions]
-            </span>
+            <p className="text-sm font-soehne text-zinc-400 max-w-md">
+              We bridge the divide between theoretical academics and practical, paid marketing careers before graduation.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {brandCategories.map((category, index) => {
-              const Icon = (LucideIcons as any)[category.iconName] || LucideIcons.Sparkles;
-              return (
-                <div 
-                  key={index}
-                  className="rounded-[2rem] p-8 glass-liquid-card transition-all duration-500 flex flex-col justify-between group relative overflow-hidden hover:border-black/25 dark:hover:border-white/20 hover:shadow-[0_20px_50px_rgba(0,0,0,0.05)] hover:-translate-y-1"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-black/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
-                  <div className="relative z-10">
-                    <div className="flex justify-between items-center mb-6">
-                      <div className="p-3 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-2xl text-zinc-700 dark:text-zinc-300 group-hover:text-black dark:group-hover:text-white transition-colors duration-300 group-hover:scale-110 transform">
-                        <Icon size="1.25rem" />
-                      </div>
-                      <span className="font-canela text-[2.5rem] text-zinc-200 dark:text-zinc-800 group-hover:text-black/10 transition-colors duration-500 select-none font-bold leading-none">
-                        {category.index}
-                      </span>
+          {/* 4 Core Benefits Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+            {BENEFITS.map((benefit) => (
+              <div
+                key={benefit.id}
+                className="bg-[#0F0F16] border border-white/10 hover:border-[#FFB6D5]/40 rounded-3xl p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_35px_rgba(255,182,213,0.08)] flex flex-col justify-between group relative overflow-hidden"
+              >
+                {/* Top Subtle Gradient Edge */}
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#FFB6D5]/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+
+                <div>
+                  <div className="flex items-center justify-between mb-6">
+                    <span className="text-2xl font-soehne font-bold text-[#FFB6D5]/40 group-hover:text-[#FFB6D5] transition-colors">
+                      {benefit.number}
+                    </span>
+                    <span className="text-xs font-soehne font-semibold text-zinc-400 uppercase tracking-wider bg-white/5 border border-white/10 px-3 py-1 rounded-full">
+                      {benefit.badge}
+                    </span>
+                  </div>
+
+                  <h3 className="text-2xl font-canela font-bold text-white mb-2 group-hover:text-[#FFB6D5] transition-colors">
+                    {benefit.title}
+                  </h3>
+                  <div className="text-sm font-soehne font-semibold text-zinc-300 mb-3">
+                    {benefit.headline}
+                  </div>
+                  <p className="text-sm font-soehne text-zinc-400 leading-relaxed">
+                    {benefit.description}
+                  </p>
+                </div>
+
+                <div className="mt-8 pt-4 border-t border-white/10 flex items-center justify-between text-xs font-soehne">
+                  <span className="font-semibold text-zinc-300">{benefit.highlight}</span>
+                  <button
+                    onClick={() => openApplyWithRole('ambassador')}
+                    className="text-[#FFB6D5] hover:text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    Apply Now <ArrowRight size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+        </div>
+      </section>
+
+      {/* =========================================================================
+          SECTION 5: CAMPAIGN CARDS
+          Subheadings in older font (font-canela) & Body in older font (font-soehne)
+      ========================================================================= */}
+      <section id="campaigns" className="py-20 md:py-28 px-4 sm:px-6 md:px-12 bg-[#0A0A0F] border-y border-white/10 relative">
+        <div className="max-w-[80rem] mx-auto">
+          
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <div className="inline-flex items-center gap-2 text-xs font-soehne font-bold uppercase tracking-wider text-[#FFB6D5] mb-2">
+              <SparkleDoodle className="w-3.5 h-3.5 text-[#FFB6D5]" />
+              Campaign Architecture
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-canela font-bold tracking-tight text-white">
+              The 4 Core <span className="text-[#FFB6D5]">Campaign Pillars</span>
+            </h2>
+            <p className="text-sm font-soehne text-zinc-400 mt-2">
+              From high-octane fest takeovers to viral creator waves, explore how student ambassadors power movements for India's best brands.
+            </p>
+          </div>
+
+          {/* 4 Campaign Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {CAMPAIGN_TYPES.map((campaign, i) => (
+              <div
+                key={campaign.id}
+                className="bg-[#0F0F16] border border-white/10 hover:border-[#FFB6D5]/40 rounded-3xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_30px_rgba(255,182,213,0.1)] group"
+              >
+                <div>
+                  <div className="text-xs font-soehne font-bold uppercase tracking-wider text-[#FFB6D5] mb-2">
+                    Pillar 0{i + 1}
+                  </div>
+                  <h3 className="text-2xl font-canela font-bold text-white mb-1">
+                    {campaign.title}
+                  </h3>
+                  <div className="text-xs font-soehne text-zinc-400 font-medium mb-4">
+                    {campaign.tagline}
+                  </div>
+                  <p className="text-xs sm:text-sm font-soehne text-zinc-400 leading-relaxed mb-6">
+                    {campaign.description}
+                  </p>
+                </div>
+
+                <div>
+                  {/* Verified Examples list */}
+                  <div className="space-y-2 mb-6">
+                    <div className="text-[11px] font-soehne font-bold text-zinc-500 uppercase tracking-wider">
+                      Verified Case Examples
                     </div>
-                    <h4 className="font-canela text-[1.45rem] md:text-[1.6rem] font-bold text-black dark:text-white tracking-tight mb-3 transition-colors">
-                      {category.title}
-                    </h4>
-                    <p className="font-soehne text-[0.875rem] text-zinc-600 dark:text-zinc-400 font-light leading-relaxed transition-colors">
-                      {category.description}
-                    </p>
+                    {campaign.examples.map((ex, idx) => (
+                      <div key={idx} className="bg-[#14141E] border border-white/5 rounded-xl p-2.5 text-xs font-soehne flex justify-between items-center">
+                        <span className="font-semibold text-white">{ex.name}</span>
+                        <span className="text-[#FFB6D5] font-bold text-[11px]">{ex.stat}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={() => openApplyWithRole(campaign.id === 'influencer-campaigns' ? 'creator' : 'ambassador')}
+                    className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-[#FFB6D5] hover:text-[#08080C] text-xs font-soehne font-bold text-white transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    Join {campaign.title} <ArrowRight size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Work Case Studies Link */}
+          <div className="mt-12 text-center">
+            <Link
+              to="/work"
+              className="inline-flex items-center gap-2 text-sm font-soehne font-bold text-white hover:text-[#FFB6D5] transition-colors"
+            >
+              <span>Explore All Verified Work & Campaigns</span>
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          SECTION 6: AMBASSADOR CTA
+          Subheadings in older font (font-canela) & Body in older font (font-soehne)
+      ========================================================================= */}
+      <section className="py-20 md:py-28 px-4 sm:px-6 md:px-12 relative overflow-hidden">
+        <div className="max-w-[76rem] mx-auto">
+          
+          {/* Main Black & Pink Container */}
+          <div className="relative rounded-[2.5rem] bg-gradient-to-br from-[#12121C] via-[#0D0D14] to-[#08080C] border-2 border-[#FFB6D5]/40 p-8 sm:p-12 md:p-16 shadow-[0_0_60px_rgba(255,182,213,0.15)] overflow-hidden">
+            
+            {/* Ambient Pink Glow Backdrops */}
+            <div className="absolute top-0 right-0 w-96 h-96 bg-[#FFB6D5]/15 rounded-full blur-[100px] pointer-events-none" />
+            <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#FF80AB]/10 rounded-full blur-[90px] pointer-events-none" />
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+              
+              {/* Copy Side */}
+              <div className="lg:col-span-8 text-left">
+                <div className="inline-flex items-center gap-2 text-xs font-soehne font-bold uppercase tracking-wider text-[#FFB6D5] bg-[#FFB6D5]/15 border border-[#FFB6D5]/30 rounded-full px-3.5 py-1 mb-4">
+                  <CrownDoodle className="w-3.5 h-3.5 text-[#FFB6D5]" />
+                  <span>2026 Campus Ambassador Recruitment</span>
+                </div>
+
+                <h2 className="text-3xl sm:text-5xl md:text-6xl font-canela font-bold tracking-tight text-white leading-[1.05] mb-4">
+                  Become a Genzverse <br />
+                  <span className="text-[#FFB6D5]">Campus Ambassador</span>
+                </h2>
+
+                <p className="text-sm sm:text-base font-soehne text-zinc-300 max-w-xl leading-relaxed mb-8">
+                  Step up as the official voice of India's biggest brands on your campus. Earn real gig payouts, organize premier fests, build an unmatched resume, and join the top 1% student leaders.
+                </p>
+
+                {/* Perks Checklist */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-soehne text-zinc-200">
+                    <CheckCircle2 size={16} className="text-[#FFB6D5] shrink-0" />
+                    <span>Direct UPI Payouts for Every Milestone</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-soehne text-zinc-200">
+                    <CheckCircle2 size={16} className="text-[#FFB6D5] shrink-0" />
+                    <span>Official Letter of Recommendation (LOR)</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-soehne text-zinc-200">
+                    <CheckCircle2 size={16} className="text-[#FFB6D5] shrink-0" />
+                    <span>Free Brand Merchandise & VIP Fest Passes</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-soehne text-zinc-200">
+                    <CheckCircle2 size={16} className="text-[#FFB6D5] shrink-0" />
+                    <span>100% Free to Join · Zero Upfront Fees</span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
 
-      {/* Brand Wall */}
-      <section className="bg-zinc-50 dark:bg-zinc-900/40 text-black dark:text-white py-16 relative overflow-hidden border-b border-zinc-200 dark:border-white/10 transition-colors duration-300">
-        <div className="flex flex-col items-center text-center mb-[2.5rem]">
-          <h2 className="font-canela text-[2.5rem] md:text-[3.5rem] lg:text-[4rem] font-extrabold uppercase tracking-tight mb-[1rem] relative z-10 text-black dark:text-white transition-colors duration-300">
-            {homeData.brand_wall_heading || "BRANDS WE'VE MOVED."}
-          </h2>
-          <div className="w-[4rem] h-[0.25rem] bg-black dark:bg-white relative z-10 transition-colors" />
-        </div>
-        <div className="relative z-10 mb-14">
-          <Marquee text={BRANDS.map(b => b.name).join(" • ")} speed={40} className="bg-white dark:bg-zinc-950 border-y border-zinc-200 dark:border-white/10 py-3 text-black dark:text-white font-soehne font-bold transition-colors duration-300" />
-        </div>
+                {/* Actions Row */}
+                <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+                  <button
+                    onClick={() => openApplyWithRole('ambassador')}
+                    className="bg-[#FFB6D5] hover:bg-white text-[#08080C] font-soehne font-extrabold text-sm sm:text-base px-8 py-4 rounded-full transition-all duration-300 flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(255,182,213,0.4)] hover:shadow-[0_0_35px_rgba(255,182,213,0.6)] cursor-pointer group"
+                  >
+                    <span>Apply Now</span>
+                    <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                  </button>
 
-        <div className="mt-[2rem] px-[1.5em] md:px-[5em] relative z-10 flex justify-center max-w-[72rem] mx-auto">
-          <div className="w-full bg-zinc-950 border border-white/10 rounded-[2.5rem] p-10 md:p-14 flex flex-col md:flex-row justify-between items-center gap-[2.5rem] relative overflow-hidden shadow-2xl">
-            <div className="absolute inset-0 opacity-10 bg-pattern-grid text-white pointer-events-none" />
-            <div className="z-10 text-center md:text-left relative">
-              <div className="inline-block bg-white/10 text-white px-3.5 py-1 text-[0.675rem] font-soehne tracking-widest uppercase rounded-full border border-white/15 mb-4">
-                {homeData.contact_banner_tag || "Let's build a movement."}
+                  <a
+                    href="https://wa.me/9316106151?text=Hi%20Genzverse!%20I%20want%20to%20apply%20as%20a%20Campus%20Ambassador%20for%20my%20college"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-[#14141E] hover:bg-[#1A1A28] border border-white/20 text-white font-soehne font-bold text-sm px-6 py-4 rounded-full transition-colors flex items-center justify-center gap-2"
+                  >
+                    <MessageCircle size={17} className="text-[#25D366]" />
+                    <span>Fast-Track on WhatsApp</span>
+                  </a>
+                </div>
               </div>
-              <h3 className="text-[2.2rem] md:text-[2.8rem] lg:text-[3.2rem] text-white font-canela font-extrabold tracking-tight leading-none">{homeData.contact_banner_heading || "YOUR BRAND NEXT?"}</h3>
+
+              {/* Side Accent Box */}
+              <div className="lg:col-span-4 bg-[#08080C]/80 border border-white/10 rounded-3xl p-6 sm:p-7 backdrop-blur-md">
+                <div className="text-xs font-soehne font-bold text-[#FFB6D5] uppercase tracking-wider mb-2">
+                  Selection Snapshot
+                </div>
+                <div className="text-xl font-canela font-bold text-white mb-4">
+                  What We Look For:
+                </div>
+                <ul className="space-y-3 text-xs font-soehne text-zinc-300">
+                  <li className="flex items-start gap-2">
+                    <span className="text-[#FFB6D5] font-bold">1.</span>
+                    <span>Active college student in any Indian university or institute.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-[#FFB6D5] font-bold">2.</span>
+                    <span>Passionate about marketing, event planning, or content creation.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-[#FFB6D5] font-bold">3.</span>
+                    <span>Good communication skills & campus connections.</span>
+                  </li>
+                </ul>
+
+                <div className="mt-6 pt-4 border-t border-white/10 text-[11px] font-soehne text-zinc-400">
+                  ⚡ Applications reviewed within 24–48 hours. Limited seats per campus.
+                </div>
+              </div>
+
             </div>
-            <a 
-              href={homeData.contact_banner_link || "https://wa.me/9316106151"} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="z-10 bg-white text-black px-[2.5rem] py-[1.1rem] rounded-full font-soehne font-bold uppercase tracking-wider text-[1rem] hover:-translate-y-[0.125rem] hover:shadow-[0_12px_30px_rgba(255,255,255,0.15)] transition-all duration-300"
-            >
-              {homeData.contact_banner_cta || "→ CONTACT US"}
-            </a>
+
           </div>
+
         </div>
       </section>
 
-      {/* Cities */}
-      <section className="bg-white dark:bg-[#0a0a0a] py-[5em] px-[1.5em] md:px-[5em] relative transition-colors duration-300">
-        <div className="flex flex-col md:flex-row justify-between items-center mb-[3.5rem] gap-[2rem] text-center md:text-left max-w-[72rem] mx-auto">
-          <div className="w-full flex flex-col items-center md:items-start">
-            <h2 className="text-[2.5rem] md:text-[3.5rem] lg:text-[4.2rem] font-canela font-bold tracking-tight text-black dark:text-white transition-colors">{homeData.cities_heading || "OUR TURF."}</h2>
-            <p className="text-zinc-500 font-soehne mt-2 text-[0.875rem] md:text-[1rem] uppercase tracking-widest">{homeData.cities_subtitle || "// Tier-1 and Tier-2 penetration. 15+ cities and counting."}</p>
+      {/* =========================================================================
+          SECTION 7: TESTIMONIALS
+          Subheadings in older font (font-canela) & Body in older font (font-soehne)
+      ========================================================================= */}
+      <section className="py-20 md:py-28 px-4 sm:px-6 md:px-12 bg-[#0A0A0F] border-t border-white/10 relative">
+        <div className="max-w-[80rem] mx-auto">
+          
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6 border-b border-white/10 pb-8">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs font-soehne font-bold uppercase tracking-wider text-[#FFB6D5] mb-2">
+                <SparkleDoodle className="w-3.5 h-3.5 text-[#FFB6D5]" />
+                Student Voices
+              </div>
+              <h2 className="text-3xl sm:text-5xl font-canela font-bold tracking-tight text-white">
+                Real Reviews from <span className="text-[#FFB6D5]">Real Ambassadors</span>
+              </h2>
+            </div>
+            <p className="text-sm font-soehne text-zinc-400 max-w-md">
+              Hear directly from college students across India who scaled their skills and earned genuine payouts with Genzverse.
+            </p>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 max-w-[72rem] mx-auto">
-          {(homeData.cities || []).map((city: any, i: number) => (
-            <motion.div 
-              key={i}
-              initial={{ opacity: 0, scale: 0.95 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.02 }}
-              className="rounded-[1.75rem] glass-liquid-card p-[1.5rem] group hover:-translate-y-1 hover:border-black/25 dark:hover:border-white/20 hover:shadow-[0_12px_24px_rgba(0,0,0,0.05)] transition-all duration-300 cursor-default min-h-[9rem] flex flex-col justify-between overflow-hidden relative"
-            >
-              <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-black/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
-              <div className="relative z-10">
-                <div className="text-[0.625rem] font-soehne font-bold text-zinc-400 group-hover:text-zinc-600 mb-1">0{i+1}</div>
-                <h3 className="text-[1.25rem] md:text-[1.45rem] font-canela font-bold text-black dark:text-white tracking-tight truncate transition-colors">{city.name}</h3>
+          {/* Testimonial Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {TESTIMONIALS.map((t, idx) => (
+              <div
+                key={idx}
+                className="bg-[#0F0F16] border border-white/10 hover:border-[#FFB6D5]/40 rounded-3xl p-7 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(255,182,213,0.08)] group"
+              >
+                <div>
+                  {/* Rating & Earnings Header */}
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex text-[#FFB6D5] gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} size={14} fill="currentColor" />
+                      ))}
+                    </div>
+                    <span className="text-xs font-soehne font-bold text-[#FFB6D5] bg-[#FFB6D5]/10 px-2.5 py-0.5 rounded-full border border-[#FFB6D5]/20">
+                      {t.earnings}
+                    </span>
+                  </div>
+
+                  {/* Review Text */}
+                  <p className="text-sm font-soehne text-zinc-300 leading-relaxed italic mb-6">
+                    "{t.quote}"
+                  </p>
+                </div>
+
+                {/* Author Info */}
+                <div className="pt-4 border-t border-white/10 flex items-center justify-between">
+                  <div>
+                    <h4 className="font-canela font-bold text-white text-base group-hover:text-[#FFB6D5] transition-colors">
+                      {t.name}
+                    </h4>
+                    <div className="text-xs font-soehne text-zinc-400">
+                      {t.college} · {t.city}
+                    </div>
+                  </div>
+                  <div className="text-[11px] font-soehne font-semibold text-zinc-500 uppercase tracking-wider">
+                    {t.role}
+                  </div>
+                </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5 relative z-10">
-                <div className="text-[0.7rem] font-soehne font-bold text-zinc-500 group-hover:text-zinc-700 uppercase tracking-wider">{city.stat}</div>
-              </div>
-            </motion.div>
-          ))}
-          <div className="rounded-[1.75rem] glass-liquid-card p-[1.5rem] flex items-center justify-center text-center group hover:-translate-y-1 hover:border-black/25 dark:hover:border-white/25 transition-all duration-300 min-h-[9rem] overflow-hidden relative">
-            <div className="font-soehne font-extrabold text-black dark:text-white text-[0.9rem] tracking-widest uppercase leading-tight whitespace-pre-wrap transition-colors">{homeData.cities_more_text || "AND \nMANY \nMORE."}</div>
+            ))}
           </div>
+
         </div>
       </section>
+
+      {/* =========================================================================
+          ABOUT & FAQ SECTION (Supports navigation to /#about)
+          (The movement built by genz for genz and its paragraph KEPT AS IS per user request)
+      ========================================================================= */}
+      <section id="about" className="py-20 md:py-28 px-4 sm:px-6 md:px-12 relative overflow-hidden">
+        <div className="max-w-[64rem] mx-auto">
+          
+          {/* About Movement Intro (DO NOT CHANGE: whole one part of the movement built by genz for genz and its paragraph) */}
+          <div className="text-center mb-16">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FFB6D5] mb-2">
+              <SparkleDoodle className="w-3.5 h-3.5 text-[#FFB6D5]" />
+              The Movement
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white mb-6">
+              Built by Gen Z, <span className="text-[#FFB6D5]">For Gen Z</span>
+            </h2>
+            <p className="text-base sm:text-lg text-zinc-300 leading-relaxed max-w-2xl mx-auto">
+              Genzverse was founded in 2024 with a singular mission: empower Indian college students to monetize their skills, lead campus movements, and collaborate with world-class brands without compromising on their education.
+            </p>
+          </div>
+
+          {/* Quick FAQ Accordion */}
+          <div className="space-y-4">
+            <div className="text-xs font-soehne font-bold text-[#FFB6D5] uppercase tracking-wider mb-2">
+              Frequently Asked Questions
+            </div>
+
+            {[
+              {
+                q: "Is there any registration fee to apply as a Campus Ambassador?",
+                a: "No! Joining the Genzverse student network is 100% free. We never charge students for registration, onboarding, portal access, or career opportunities."
+              },
+              {
+                q: "How do payouts work and when do I get paid?",
+                a: "All campaign payouts are agreed upon upfront and credited directly via bank transfer or UPI within 7–14 days of verified milestone completion."
+              },
+              {
+                q: "Can I manage ambassador gigs during exam season?",
+                a: "Absolutely. Our platform is 100% student-first. All projects are voluntary and flexible—you choose only campaigns that match your semester workload."
+              },
+              {
+                q: "How long does the application review process take?",
+                a: "We review submissions on a rolling basis. You will typically receive an onboarding message from our community team on WhatsApp within 24–48 hours."
+              }
+            ].map((faq, i) => (
+              <div 
+                key={i}
+                className="bg-[#0F0F16] border border-white/10 rounded-2xl overflow-hidden transition-colors"
+              >
+                <button
+                  onClick={() => setActiveFaq(activeFaq === i ? null : i)}
+                  className="w-full p-5 text-left flex justify-between items-center gap-4 cursor-pointer hover:bg-white/5 transition-colors"
+                >
+                  <span className="font-canela font-bold text-base sm:text-lg text-white">{faq.q}</span>
+                  <span className={`text-[#FFB6D5] font-bold text-xl transition-transform ${activeFaq === i ? 'rotate-45' : ''}`}>
+                    +
+                  </span>
+                </button>
+                {activeFaq === i && (
+                  <div className="px-5 pb-5 text-sm font-soehne text-zinc-400 leading-relaxed border-t border-white/5 pt-3">
+                    {faq.a}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Bottom Fast Track Banner */}
+          <div className="mt-16 bg-[#12121C] border border-[#FFB6D5]/30 rounded-3xl p-8 text-center flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div className="text-left">
+              <h3 className="text-xl sm:text-2xl font-canela font-bold text-white">Ready to represent your campus?</h3>
+              <p className="text-xs font-soehne text-zinc-400 mt-1">Applications for the 2026 batch are open across 200+ colleges.</p>
+            </div>
+            <button
+              onClick={() => openApplyWithRole('ambassador')}
+              className="bg-[#FFB6D5] hover:bg-white text-[#08080C] font-soehne font-bold px-6 py-3.5 rounded-full text-xs uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer shadow-[0_0_15px_rgba(255,182,213,0.3)]"
+            >
+              Apply as Ambassador →
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Explicit Apply Now Modal Dialog */}
+      <ApplyModal
+        isOpen={isApplyModalOpen}
+        onClose={() => setIsApplyModalOpen(false)}
+        defaultRole={selectedRoleForModal}
+      />
     </div>
   );
 };

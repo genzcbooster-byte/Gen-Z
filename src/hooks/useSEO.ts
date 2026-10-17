@@ -7,6 +7,9 @@ interface SEOProps {
   image?: string;
   url?: string;
   type?: string;
+  author?: string;
+  publishedTime?: string;
+  schema?: Record<string, any>;
 }
 
 export const useSEO = (props: SEOProps | string, description?: string) => {
@@ -17,6 +20,9 @@ export const useSEO = (props: SEOProps | string, description?: string) => {
     let image = "https://genzverse.space/og-image.jpg";
     let url = window.location.href;
     let type = "website";
+    let author = "Genzverse";
+    let publishedTime: string | undefined;
+    let schema: Record<string, any> | undefined;
 
     if (typeof props === 'string') {
       title = props;
@@ -28,6 +34,9 @@ export const useSEO = (props: SEOProps | string, description?: string) => {
       image = props.image || image;
       url = props.url || url;
       type = props.type || type;
+      author = props.author || author;
+      publishedTime = props.publishedTime;
+      schema = props.schema;
     }
 
     document.title = title;
@@ -44,21 +53,32 @@ export const useSEO = (props: SEOProps | string, description?: string) => {
 
     updateMeta("description", desc);
     if (keywords) updateMeta("keywords", keywords);
+    updateMeta("author", author);
     
-    // OG Tags
+    // OpenGraph Tags
     updateMeta("og:title", title, "property");
     updateMeta("og:description", desc, "property");
     updateMeta("og:image", image, "property");
     updateMeta("og:url", url, "property");
     updateMeta("og:type", type, "property");
+    updateMeta("og:site_name", "Genzverse", "property");
+    updateMeta("og:locale", "en_US", "property");
+
+    if (type === "article") {
+      if (publishedTime) updateMeta("article:published_time", publishedTime, "property");
+      updateMeta("article:author", author, "property");
+      if (keywords) updateMeta("article:tag", keywords, "property");
+    }
 
     // Twitter Tags
     updateMeta("twitter:title", title);
     updateMeta("twitter:description", desc);
     updateMeta("twitter:image", image);
     updateMeta("twitter:card", "summary_large_image");
+    updateMeta("twitter:site", "@genzverse");
+    updateMeta("twitter:creator", "@genzverse");
 
-    // Canonical
+    // Canonical link
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
@@ -67,5 +87,23 @@ export const useSEO = (props: SEOProps | string, description?: string) => {
     }
     canonical.setAttribute('href', url);
 
+    // JSON-LD Structured Data
+    let scriptTag = document.querySelector('script[data-seo="dynamic-jsonld"]');
+    if (schema) {
+      if (!scriptTag) {
+        scriptTag = document.createElement('script');
+        scriptTag.setAttribute('type', 'application/ld+json');
+        scriptTag.setAttribute('data-seo', 'dynamic-jsonld');
+        document.head.appendChild(scriptTag);
+      }
+      scriptTag.textContent = JSON.stringify(schema);
+    } else if (scriptTag) {
+      scriptTag.remove();
+    }
+
+    return () => {
+      const dynamicScript = document.querySelector('script[data-seo="dynamic-jsonld"]');
+      if (dynamicScript) dynamicScript.remove();
+    };
   }, [props, description]);
 };

@@ -36,10 +36,10 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
               
               <div className="flex-1 flex justify-center relative z-10">
                 <Link
-                  to="/join-now"
+                  to="/contact"
                   className="inline-flex items-center gap-2 bg-black dark:bg-white text-white dark:text-black px-16 py-3.5 rounded-xl font-soehne font-bold uppercase tracking-widest text-[0.9rem] hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 transition-all duration-300"
                 >
-                  Join Now <ArrowRight size="1rem" />
+                  JOIN US <ArrowRight size="1rem" />
                 </Link>
               </div>
               

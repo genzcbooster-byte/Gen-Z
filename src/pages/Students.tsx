@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { LEADERBOARD_DATA } from '../data/leaderboard';
 import { useSEO } from '../hooks/useSEO';
 import { parseMD } from '../lib/markdown';
+import { SlotCounter } from '../components/SlotCounter';
 
 // @ts-ignore
 import rawStudents from '../content/students.md?raw';
@@ -65,7 +66,11 @@ const Leaderboard = () => {
               </div>
               <div className="flex flex-col items-end justify-center shrink-0">
                 <span className={`font-soehne font-extrabold text-[1.4rem] sm:text-[1.8rem] md:text-[2.2rem] lg:text-[2.8rem] leading-none ${amountGradientStyles} transition-all duration-300`}>
-                  {entry.earned}
+                  {i === 0 ? (
+                    <SlotCounter value="1,69,107" prefix="₹" />
+                  ) : (
+                    entry.earned
+                  )}
                 </span>
               </div>
             </motion.div>
@@ -111,7 +116,7 @@ export const Students = () => {
           </h1>
         </div>
         <Link
-          to="/join-now"
+          to="/contact"
           className="bg-black dark:bg-white text-white dark:text-black font-soehne font-bold uppercase tracking-widest text-xs px-8 py-4.5 rounded-full hover:-translate-y-0.5 hover:shadow-2xl transition-all duration-300 w-fit"
         >
           JOIN THE COMMUNITY NOW →

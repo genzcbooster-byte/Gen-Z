@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { LEADERBOARD_DATA } from '../data/leaderboard';
 import { useSEO } from '../hooks/useSEO';
 import { parseMD } from '../lib/markdown';
+import { SlotCounter } from '../components/SlotCounter';
 
 // @ts-ignore
 import rawStudents from '../content/students.md?raw';
@@ -70,7 +71,11 @@ export const Payouts = () => {
                 </div>
                 <div className="flex flex-col items-end justify-center shrink-0">
                   <span className={`font-soehne font-extrabold text-[1.4rem] sm:text-[1.8rem] md:text-[2.2rem] lg:text-[2.8rem] leading-none ${amountGradientStyles} transition-all duration-300`}>
-                    {entry.earned}
+                    {i === 0 ? (
+                      <SlotCounter value="1,69,107" prefix="₹" />
+                    ) : (
+                      entry.earned
+                    )}
                   </span>
                 </div>
               </motion.div>
