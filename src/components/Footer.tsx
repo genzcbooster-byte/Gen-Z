@@ -65,7 +65,7 @@ export const Footer = () => {
               <span className="truncate">info@genzverse.space</span>
             </a>
             <a 
-              href="https://wa.me/9316106151" 
+              href="https://wa.me/919316106151" 
               target="_blank" 
               rel="noopener noreferrer"
               className="flex items-center gap-2.5 hover:text-white transition-colors"
@@ -91,7 +91,7 @@ export const Footer = () => {
               <Instagram size={15} />
             </a>
             <a 
-              href={footerData.whatsapp_link || "https://wa.me/9316106151"} 
+              href={footerData.whatsapp_link || "https://wa.me/919316106151"} 
               target="_blank" 
               rel="noopener noreferrer" 
               className="w-9 h-9 rounded-full bg-white/5 border border-white/10 hover:border-[#FFB6D5] hover:text-[#FFB6D5] text-zinc-400 flex items-center justify-center transition-all"
@@ -117,24 +117,24 @@ export const Footer = () => {
             Trust & Legal
           </h4>
           <div className="flex flex-col space-y-2 text-sm text-zinc-400">
-            <button
-              onClick={() => setLegalModal('privacy')}
-              className="text-left hover:text-white transition-colors cursor-pointer"
+            <Link
+              to="/privacy"
+              className="text-left hover:text-white transition-colors"
             >
               Privacy Policy
-            </button>
-            <button
-              onClick={() => setLegalModal('terms')}
-              className="text-left hover:text-white transition-colors cursor-pointer"
+            </Link>
+            <Link
+              to="/terms"
+              className="text-left hover:text-white transition-colors"
             >
               Terms of Service
-            </button>
-            <button
-              onClick={() => setLegalModal('code')}
-              className="text-left hover:text-white transition-colors cursor-pointer"
+            </Link>
+            <Link
+              to="/ambassador-code"
+              className="text-left hover:text-white transition-colors"
             >
               Campus Ambassador Code
-            </button>
+            </Link>
             <Link to="/organizer" className="text-xs text-zinc-500 hover:text-zinc-300 pt-2">
               Organizer Login →
             </Link>
@@ -142,11 +142,11 @@ export const Footer = () => {
         </div>
       </div>
 
-      {/* Big Watermark Wordmark */}
-      <div className="relative overflow-hidden select-none pointer-events-none opacity-[0.04]">
-        <h1 className="text-[18vw] leading-none font-black text-center tracking-tighter translate-y-1/4">
+      {/* Big Watermark Wordmark (SEO Fix: div aria-hidden instead of duplicate H1) */}
+      <div className="relative overflow-hidden select-none pointer-events-none opacity-[0.04]" aria-hidden="true">
+        <div className="text-[18vw] leading-none font-black text-center tracking-tighter translate-y-1/4">
           GENZVERSE
-        </h1>
+        </div>
       </div>
 
       {/* Bottom Ticker */}

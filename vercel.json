@@ -1,7 +1,46 @@
 {
-  "rewrites": [
+  "redirects": [
+    {
+      "source": "/zine",
+      "destination": "/blog",
+      "permanent": true
+    },
+    {
+      "source": "/zine/:slug*",
+      "destination": "/blog/:slug*",
+      "permanent": true
+    }
+  ],
+  "headers": [
     {
       "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    },
+    {
+      "source": "/organizer(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/admin(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/((?!admin/|assets/|favicon\\.ico|logo\\.png|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ]

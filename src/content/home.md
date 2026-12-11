@@ -72,11 +72,11 @@ brand_wall_heading: "BRANDS WE'VE MOVED."
 contact_banner_tag: "Let's build a movement."
 contact_banner_heading: "YOUR BRAND NEXT?"
 contact_banner_cta: "→ CONTACT US"
-contact_banner_link: "https://wa.me/9316106151"
+contact_banner_link: "https://wa.me/919316106151"
 
 # Cities section
 cities_heading: "OUR TURF."
-cities_subtitle: "// Tier-1 and Tier-2 penetration. 15+ cities and counting."
+cities_subtitle: "// Tier-1 and Tier-2 penetration. 50+ cities and counting."
 cities_more_text: "AND\nMANY\nMORE."
 cities:
   - name: "MUMBAI"

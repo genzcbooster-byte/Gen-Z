@@ -1,90 +1,145 @@
 {
   "entities": {
     "application": {
-      "title": "Application",
-      "description": "Student application submission form details",
+      "title": "Student Application",
+      "description": "Student ambassador, creator, promoter, or community member onboarding submission",
       "type": "object",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier of the submission"
-        },
-        "fullName": {
-          "type": "string",
-          "description": "Student's full name"
-        },
-        "age": {
-          "type": "string",
-          "description": "Student's age"
-        },
-        "email": {
-          "type": "string",
-          "description": "Student's email address"
-        },
-        "collegeName": {
-          "type": "string",
-          "description": "Student's college or university name"
-        },
-        "collegeYear": {
-          "type": "string",
-          "description": "Student's college year (e.g. 1st Year)"
-        },
-        "subjects": {
-          "type": "string",
-          "description": "Subjects or stream of study"
-        },
-        "whatsapp": {
-          "type": "string",
-          "description": "Student's WhatsApp or phone number"
-        },
-        "instagram": {
-          "type": "string",
-          "description": "Student's Instagram handle"
-        },
-        "city": {
-          "type": "string",
-          "description": "Student's city of residence"
-        },
-        "superpower": {
-          "type": "string",
-          "description": "Student's primary area of interest"
-        },
-        "heardAboutUs": {
-          "type": "string",
-          "description": "Where they heard about the community"
-        },
-        "whyJoin": {
-          "type": "string",
-          "description": "Reason for wanting to join the community"
-        },
-        "submittedAt": {
-          "type": "string",
-          "description": "Timestamp when the application was submitted"
-        },
-        "synced": {
-          "type": "boolean",
-          "description": "Whether the application has been synced to the Google Sheet"
-        }
+        "id": { "type": "string", "description": "Unique identifier matching document ID" },
+        "fullName": { "type": "string", "description": "Student's full name" },
+        "age": { "type": "string", "description": "Student's age or age bracket" },
+        "email": { "type": "string", "description": "Student's email address" },
+        "collegeName": { "type": "string", "description": "Student's college or university name" },
+        "collegeYear": { "type": "string", "description": "Academic year (e.g. 2nd Year)" },
+        "subjects": { "type": "string", "description": "Selected role or stream of study" },
+        "whatsapp": { "type": "string", "description": "WhatsApp / phone number" },
+        "instagram": { "type": "string", "description": "Instagram handle or portfolio" },
+        "city": { "type": "string", "description": "City / State hub (Mumbai, Delhi, Gujarat, Pune, etc.)" },
+        "superpower": { "type": "string", "description": "Primary role or superpower" },
+        "communities": { "type": "array", "items": { "type": "string" }, "description": "Selected interest communities (Gaming, Creators, Hackathon, Anime, DHH, LinkedIn, Main)" },
+        "verticalInterest": { "type": "string", "description": "Optional interest in one of the 4 new verticals" },
+        "collegeSocietyRole": { "type": "string", "description": "Optional student council / club / fest sponsorship position" },
+        "heardAboutUs": { "type": "string", "description": "Acquisition source" },
+        "whyJoin": { "type": "string", "description": "Motivation to join Genzverse" },
+        "source": { "type": "string", "description": "Page or campaign source slug" },
+        "submittedAt": { "type": "string", "description": "ISO 8601 timestamp" },
+        "synced": { "type": "boolean", "description": "Google Sheets sync flag (always false on create)" }
       },
-      "required": [
-        "id",
-        "fullName",
-        "age",
-        "email",
-        "collegeName",
-        "collegeYear",
-        "whatsapp",
-        "city",
-        "superpower",
-        "submittedAt",
-        "synced"
-      ]
+      "required": ["id", "fullName", "age", "email", "collegeName", "collegeYear", "whatsapp", "city", "superpower", "submittedAt", "synced"]
+    },
+    "brand_inquiry": {
+      "title": "B2B Brand Inquiry",
+      "description": "Commercial campaign brief submitted by a prospective brand or agency client",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "companyName": { "type": "string" },
+        "contactName": { "type": "string" },
+        "workEmail": { "type": "string" },
+        "phone": { "type": "string" },
+        "campaignType": { "type": "string", "description": "Campus Activation, Ambassador Program, Creator/UGC, Gaming/Esports, Workshops, Recruitment, City Experiences" },
+        "budgetRange": { "type": "string", "description": "Estimated budget tier (e.g. ₹1L–₹3L, ₹3L–₹10L, ₹10L+)" },
+        "targetCities": { "type": "array", "items": { "type": "string" }, "description": "Target cities/regions" },
+        "timeline": { "type": "string" },
+        "brief": { "type": "string" },
+        "website": { "type": "string" },
+        "source": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "contacted", "proposal_sent", "won", "archived"] },
+        "submittedAt": { "type": "string" },
+        "synced": { "type": "boolean" }
+      },
+      "required": ["id", "companyName", "contactName", "workEmail", "phone", "campaignType", "budgetRange", "targetCities", "status", "submittedAt", "synced"]
+    },
+    "vertical_waitlist": {
+      "title": "New Vertical Onboarding / Waitlist",
+      "description": "Applications and invite requests for Genzverse's 4 new verticals (Talent, Travel, City Experiences, Career Connect)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "vertical": { "type": "string", "enum": ["talent_artist", "travel_trips", "city_experiences", "career_connect"] },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "city": { "type": "string" },
+        "collegeName": { "type": "string" },
+        "instagram": { "type": "string" },
+        "portfolioUrl": { "type": "string" },
+        "talentCategory": { "type": "string" },
+        "preferredDestination": { "type": "string" },
+        "roleType": { "type": "string" },
+        "skills": { "type": "string" },
+        "whyJoin": { "type": "string" },
+        "source": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "waitlisted", "rejected"] },
+        "submittedAt": { "type": "string" },
+        "synced": { "type": "boolean" }
+      },
+      "required": ["id", "vertical", "fullName", "email", "whatsapp", "city", "status", "submittedAt", "synced"]
+    },
+    "sponsorship_request": {
+      "title": "College Fest & Sponsorship Request",
+      "description": "Structured intake for college committees seeking brand stalls, sampling, and event sponsorships",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "collegeName": { "type": "string" },
+        "city": { "type": "string" },
+        "contactName": { "type": "string" },
+        "roleInCollege": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "email": { "type": "string" },
+        "expectedFootfall": { "type": "string" },
+        "eventName": { "type": "string" },
+        "eventDate": { "type": "string" },
+        "sponsorshipType": { "type": "string" },
+        "notes": { "type": "string" },
+        "source": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "reviewing", "matched", "closed"] },
+        "submittedAt": { "type": "string" },
+        "synced": { "type": "boolean" }
+      },
+      "required": ["id", "collegeName", "city", "contactName", "roleInCollege", "whatsapp", "email", "expectedFootfall", "eventName", "eventDate", "status", "submittedAt", "synced"]
+    },
+    "campaign": {
+      "title": "Live Active Campaign / Mission",
+      "description": "City-targeted student gigs, campus stalls, or brand tasks published by organizers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "brand": { "type": "string" },
+        "city": { "type": "string" },
+        "eligibleColleges": { "type": "array", "items": { "type": "string" } },
+        "payout": { "type": "string" },
+        "deadline": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "title", "city", "payout", "isActive", "createdAt"]
     }
   },
   "firestore": {
     "/applications/{applicationId}": {
       "schema": "application",
-      "description": "Collection of student application submissions"
+      "description": "Student ambassador & community member applications (Admin-only read)"
+    },
+    "/brand_inquiries/{inquiryId}": {
+      "schema": "brand_inquiry",
+      "description": "B2B brand campaign briefs & commercial inquiries (Admin-only read)"
+    },
+    "/vertical_waitlists/{entryId}": {
+      "schema": "vertical_waitlist",
+      "description": "Onboarding requests for Talent, Travel, City Experiences, and Career Connect (Admin-only read)"
+    },
+    "/sponsorship_requests/{requestId}": {
+      "schema": "sponsorship_request",
+      "description": "College fest & student council sponsorship requests (Admin-only read)"
+    },
+    "/campaigns/{campaignId}": {
+      "schema": "campaign",
+      "description": "Live city-targeted student missions & opportunities (Public read if isActive==true, Admin write)"
     }
   }
 }

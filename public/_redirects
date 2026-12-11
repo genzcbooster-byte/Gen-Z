@@ -1,1 +1,4 @@
-/* /index.html 200
+/zine    /blog             301!
+/zine/*  /blog/:splat      301!
+/admin   /admin/index.html 200
+/*       /index.html       200

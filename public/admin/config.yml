@@ -1,0 +1,91 @@
+backend:
+  name: github
+  repo: genzcbooster-byte/Gen-Z
+  branch: main
+  # For Vercel deployments, point base_url to a tiny GitHub OAuth proxy (e.g. Vercel OAuth function or Netlify Identity)
+  # Or enable local_backend: true while editing locally via `npx decap-server`
+
+local_backend: true
+media_folder: "public/uploads"
+public_folder: "/uploads"
+publish_mode: simple
+
+collections:
+  - name: "articles"
+    label: "Blog & Case Study Articles"
+    folder: "src/content/articles"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - { label: "ID", name: "id", widget: "string" }
+      - { label: "URL Slug", name: "slug", widget: "string", hint: "Lowercase hyphenated e.g. wpl-speed-queen-surat" }
+      - { label: "Title", name: "title", widget: "string" }
+      - label: "Category"
+        name: "category"
+        widget: "select"
+        options: ["YOUTH MARKETING", "GAMING", "TECH", "CREATORS", "CAMPUS LIFE", "CAREER & SKILLS", "STUDENT GUIDE", "EVENTS", "CULTURE"]
+      - { label: "Publish Date", name: "date", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+      - { label: "Author", name: "author", widget: "string", default: "GENZVERSE HQ" }
+      - { label: "Meta Excerpt (140-160 chars)", name: "excerpt", widget: "text" }
+      - { label: "Hero Image", name: "heroImage", widget: "image" }
+      - { label: "SEO Tags", name: "tags", widget: "list" }
+      - { label: "Article Body", name: "body", widget: "markdown" }
+
+  - name: "brands"
+    label: "Brand Partner Logos"
+    folder: "src/content/brands"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - { label: "Brand Name", name: "name", widget: "string" }
+      - { label: "Logo Image / URL", name: "logo", widget: "image" }
+
+  - name: "site_pages"
+    label: "Site Content & Leaderboards"
+    files:
+      - label: "Work & Campaigns Portfolio"
+        name: "work"
+        file: "src/content/work.md"
+        fields:
+          - { label: "Hero Line 1", name: "hero_title_line1", widget: "string" }
+          - { label: "Hero Line 2", name: "hero_title_line2", widget: "string" }
+          - { label: "Stat 1 Value", name: "hero_stat1_value", widget: "string" }
+          - { label: "Stat 1 Label", name: "hero_stat1_label", widget: "string" }
+          - { label: "Stat 2 Value", name: "hero_stat2_value", widget: "string" }
+          - { label: "Stat 2 Label", name: "hero_stat2_label", widget: "string" }
+          - { label: "Stat 3 Value", name: "hero_stat3_value", widget: "string" }
+          - { label: "Stat 3 Label", name: "hero_stat3_label", widget: "string" }
+          - label: "Campaign Case Studies"
+            name: "campaigns"
+            widget: "list"
+            fields:
+              - { label: "ID", name: "id", widget: "string" }
+              - { label: "Brand Name", name: "brand", widget: "string" }
+              - { label: "Category", name: "category", widget: "string" }
+              - { label: "Outcome Summary", name: "outcome", widget: "text" }
+              - { label: "Verified Metric", name: "stats", widget: "string" }
+              - { label: "Cities / Location", name: "location", widget: "string" }
+              - { label: "Gradient Class", name: "gradient", widget: "string", default: "from-pink to-purple-600" }
+              - { label: "Text Color Class", name: "textColor", widget: "string", default: "text-white" }
+              - { label: "Logo URL", name: "logo", widget: "string", required: false }
+
+      - label: "Student Leaderboard & Payouts"
+        name: "students"
+        file: "src/content/students.md"
+        fields:
+          - { label: "Hero Title", name: "hero_title", widget: "string" }
+          - { label: "Hero Subtitle", name: "hero_subtitle", widget: "string" }
+          - { label: "Leaderboard Status Badge", name: "leaderboard_status", widget: "string" }
+          - { label: "Leaderboard Entries (Name | Amount | City)", name: "leaderboard_raw_list", widget: "list" }
+
+      - label: "Contact & Social Links"
+        name: "contact"
+        file: "src/content/contact.md"
+        fields:
+          - { label: "WhatsApp Number Display", name: "whatsapp_number", widget: "string" }
+          - { label: "WhatsApp URL (include 91)", name: "whatsapp_link", widget: "string" }
+          - { label: "Email Address", name: "email_address", widget: "string" }
+          - { label: "Instagram URL", name: "instagram_link", widget: "string" }
+          - { label: "LinkedIn URL", name: "linkedin_link", widget: "string" }
+          - { label: "WhatsApp Community URL", name: "community_link", widget: "string" }
+          - { label: "HQ Label", name: "hq_value", widget: "string" }

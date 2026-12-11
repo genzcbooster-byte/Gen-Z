@@ -1,5 +1,5 @@
 ---
-id: "001"
+id: "009"
 slug: "genz-marketing-india-youth-ecosystem"
 title: "The Genzverse Playbook: How India's Fastest Growing Student Marketing Ecosystem Connects 80+ Brands With 1,00,000+ Youth"
 category: "YOUTH MARKETING"

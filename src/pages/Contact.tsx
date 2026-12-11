@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Instagram, MessageCircle, Linkedin, Mail, Phone, MapPin, ArrowUpRight } from 'lucide-react';
+import { Instagram, MessageCircle, Linkedin, Mail, MapPin, ArrowUpRight, Building2, Sparkles, GraduationCap } from 'lucide-react';
 import { useSEO } from '../hooks/useSEO';
 import { parseMD } from '../lib/markdown';
+import { BrandInquiryModal } from '../components/BrandInquiryModal';
+import { VerticalInterestModal } from '../components/VerticalInterestModal';
 
 // @ts-ignore
 import rawContact from '../content/contact.md?raw';
@@ -11,9 +13,14 @@ const { data: contactData } = parseMD(rawContact);
 export const Contact = () => {
   useSEO({
     title: "Contact Us | Connect with Genzverse",
-    description: "Ready to build a movement? Get in touch with Genzverse for high-octane campus marketing and student-driven campaigns.",
-    keywords: "contact genzverse, campus marketing inquiry, student brand collaborations"
+    description: "Ready to build a movement? Get in touch with Genzverse for high-octane campus marketing, brand activations, college sponsorships, and student opportunities.",
+    keywords: "contact genzverse, campus marketing inquiry, student brand collaborations, college sponsorship india",
+    canonicalPath: "/contact"
   });
+
+  const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
+  const [isVerticalModalOpen, setIsVerticalModalOpen] = useState(false);
+  const [verticalMode, setVerticalMode] = useState<'city_experiences' | 'sponsorship'>('city_experiences');
 
   return (
     <div className="bg-white dark:bg-[#0a0a0a] text-black dark:text-white min-h-screen py-[6rem] px-[1.5em] md:px-[5em] relative overflow-hidden flex flex-col items-center transition-colors duration-300">
@@ -38,14 +45,42 @@ export const Contact = () => {
             <span className="italic text-zinc-600 dark:text-zinc-400 font-normal transition-colors">{contactData.hero_title_line2 || "TALK."}</span>
           </h1>
           
-          <p className="font-soehne text-zinc-500 dark:text-zinc-400 text-sm md:text-base max-w-[28rem] leading-relaxed mb-12 transition-colors">
+          <p className="font-soehne text-zinc-500 dark:text-zinc-400 text-sm md:text-base max-w-[28rem] leading-relaxed mb-8 transition-colors">
             {contactData.hero_subtitle || "Ready to build a movement? Whether you're a brand looking for Gen Z penetration or a student leader wanting to join the force, we're live."}
           </p>
+
+          {/* Direct Structured Intake Triggers (Firestore-backed) */}
+          <div className="flex flex-wrap gap-3 mb-10">
+            <button
+              onClick={() => setIsBrandModalOpen(true)}
+              className="inline-flex items-center gap-2 bg-[#FFB6D5] text-[#08080C] hover:bg-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full cursor-pointer transition-colors"
+            >
+              <Building2 size={14} /> Brand Campaign Brief
+            </button>
+            <button
+              onClick={() => {
+                setVerticalMode('sponsorship');
+                setIsVerticalModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 border border-black/10 dark:border-white/15 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full cursor-pointer transition-colors"
+            >
+              <GraduationCap size={14} /> College Fest Sponsorship
+            </button>
+            <button
+              onClick={() => {
+                setVerticalMode('city_experiences');
+                setIsVerticalModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 border border-black/10 dark:border-white/15 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full cursor-pointer transition-colors"
+            >
+              <Sparkles size={14} /> 4 New Verticals Access
+            </button>
+          </div>
           
           <div className="space-y-6">
             {/* WhatsApp Card */}
             <a 
-              href={contactData.whatsapp_link || "https://wa.me/9316106151"} 
+              href={contactData.whatsapp_link || "https://wa.me/919316106151"} 
               target="_blank" 
               rel="noopener noreferrer" 
               className="group glass-liquid-card rounded-[2rem] p-6 md:p-8 flex items-center justify-between border border-black/5 dark:border-white/10 hover:border-black/25 dark:hover:border-white/20 hover:shadow-[0_15px_30px_rgba(0,0,0,0.03)] transition-all duration-500"
@@ -164,6 +199,13 @@ export const Contact = () => {
         </div>
 
       </div>
+
+      <BrandInquiryModal isOpen={isBrandModalOpen} onClose={() => setIsBrandModalOpen(false)} />
+      <VerticalInterestModal
+        isOpen={isVerticalModalOpen}
+        onClose={() => setIsVerticalModalOpen(false)}
+        defaultMode={verticalMode}
+      />
     </div>
   );
 };

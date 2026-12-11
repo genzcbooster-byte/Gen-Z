@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   ArrowUpRight, Sparkles, TrendingUp, Users, Calendar, 
@@ -13,11 +13,18 @@ export const Blog = () => {
   useSEO({
     title: "Genzverse Blog | Youth Marketing, Gen Z Trends & Campus Case Studies",
     description: "Insights on youth marketing, Gen Z culture, campus activations, BTL campaigns, and student ambassador strategies by India's fastest-growing student marketing ecosystem.",
-    keywords: "genz marketing, youth marketing india, campus activation, btl campaigns, manpower management, influencer marketing india, student marketing agency, campus ambassadors"
+    keywords: "genz marketing, youth marketing india, campus activation, btl campaigns, manpower management, influencer marketing india, student marketing agency, campus ambassadors",
+    canonicalPath: "/blog"
   });
 
+  const [searchParams] = useSearchParams();
   const [activeCategory, setActiveCategory] = useState<string>("ALL");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>(searchParams.get("search") || "");
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearchQuery(q);
+  }, [searchParams]);
 
   const categories = ["ALL", "STUDENT GUIDE", "CAREER & SKILLS", "CAMPUS LIFE", "YOUTH MARKETING", "TECH"];
 

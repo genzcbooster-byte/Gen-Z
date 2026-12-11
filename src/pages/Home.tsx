@@ -12,6 +12,7 @@ import { BRANDS } from '../data/brands';
 import { LEADERBOARD_DATA } from '../data/leaderboard';
 import { useSEO } from '../hooks/useSEO';
 import { ApplyModal } from '../components/ApplyModal';
+import { BrandInquiryModal } from '../components/BrandInquiryModal';
 import { 
   SparkleDoodle, ArrowDoodle, CrownDoodle 
 } from '../components/Doodles';
@@ -97,7 +98,7 @@ const CAMPAIGN_TYPES = [
     tagline: "Immersive Campus Fests & Experiential Zones",
     description: "High-octane physical brand installations, gaming tournament arenas, and product experience centers built directly inside major university fests.",
     examples: [
-      { name: "Dell Gaming Tour", stat: "750+ Campus Gamers", city: "9 Cities" },
+      { name: "Dell Gaming Tour", stat: "750+ Campus Gamers", city: "10+ Cities" },
       { name: "ASUS ROG Fest", stat: "300+ Live Participants", city: "Multi-City" }
     ],
     accent: "from-[#FFB6D5]/20 to-transparent",
@@ -187,12 +188,52 @@ const TESTIMONIALS = [
 
 export const Home = () => {
   useSEO({
-    title: "Genzverse | Connecting Brands with Youth",
-    description: "Connect with India's leading brands, lead campus ambassador campaigns, and earn real student payouts across 200+ colleges.",
-    keywords: "genzverse, campus ambassador india, student marketing ecosystem, student earnings, college brand activations"
+    title: "Genzverse | Connecting Brands with India's Gen Z & Student Communities",
+    description: "Connect with 80+ leading brands, lead campus ambassador campaigns, and earn verified student payouts across 200+ colleges and 50+ cities.",
+    keywords: "genzverse, campus ambassador india, student marketing ecosystem, gen z marketing agency india, college brand activations",
+    canonicalPath: "/",
+    schema: {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is there any registration fee to apply as a Campus Ambassador?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No! Joining the Genzverse student network is 100% free. We never charge students for registration, onboarding, portal access, or career opportunities."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do payouts work and when do I get paid?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "All campaign payouts are agreed upon upfront and credited directly via bank transfer or UPI within 7–14 days of verified milestone completion."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I manage ambassador gigs during exam season?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Absolutely. Our platform is 100% student-first. All projects are voluntary and flexible—you choose only campaigns that match your semester workload."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How long does the application review process take?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "We review submissions on a rolling basis. You will typically receive an onboarding message from our community team on WhatsApp within 24–48 hours."
+          }
+        }
+      ]
+    }
   });
 
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+  const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
   const [selectedRoleForModal, setSelectedRoleForModal] = useState('ambassador');
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
@@ -306,12 +347,12 @@ export const Home = () => {
                   <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                 </button>
 
-                {/* 2. Explore Roles Button */}
+                {/* 2. For Brands B2B Lead Trigger */}
                 <button
-                  onClick={() => scrollToSection('campaigns')}
+                  onClick={() => setIsBrandModalOpen(true)}
                   className="w-full sm:w-auto bg-[#12121A] hover:bg-[#1A1A24] text-white border border-white/20 hover:border-[#FFB6D5]/50 font-soehne font-bold text-sm sm:text-base px-7 py-4 rounded-full transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>Explore Roles</span>
+                  <span>For Brands</span>
                   <ChevronRight size={18} className="text-[#FFB6D5]" />
                 </button>
 
@@ -633,7 +674,7 @@ export const Home = () => {
                   </button>
 
                   <a
-                    href="https://wa.me/9316106151?text=Hi%20Genzverse!%20I%20want%20to%20apply%20as%20a%20Campus%20Ambassador%20for%20my%20college"
+                    href="https://wa.me/919316106151?text=Hi%20Genzverse!%20I%20want%20to%20apply%20as%20a%20Campus%20Ambassador%20for%20my%20college"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="bg-[#14141E] hover:bg-[#1A1A28] border border-white/20 text-white font-soehne font-bold text-sm px-6 py-4 rounded-full transition-colors flex items-center justify-center gap-2"
@@ -832,11 +873,15 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* Explicit Apply Now Modal Dialog */}
+      {/* Explicit Apply Now & B2B Brand Brief Modal Dialogs */}
       <ApplyModal
         isOpen={isApplyModalOpen}
         onClose={() => setIsApplyModalOpen(false)}
         defaultRole={selectedRoleForModal}
+      />
+      <BrandInquiryModal
+        isOpen={isBrandModalOpen}
+        onClose={() => setIsBrandModalOpen(false)}
       />
     </div>
   );

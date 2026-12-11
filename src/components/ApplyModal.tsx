@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, CheckCircle, ArrowRight, MessageCircle, Sparkles, Send, ShieldCheck, GraduationCap, Building2 } from 'lucide-react';
+import { X, CheckCircle, ArrowRight, MessageCircle, ShieldCheck } from 'lucide-react';
 import { saveApplicationToFirestore } from '../lib/googleSheets';
-import { SparkleDoodle, SquiggleDoodle } from './Doodles';
+import { INTEREST_COMMUNITIES, WHATSAPP_OFFICIAL_URL } from '../data/communities';
+import { SparkleDoodle } from './Doodles';
 
 interface ApplyModalProps {
   isOpen: boolean;
@@ -14,7 +15,7 @@ const ROLES = [
   { id: 'ambassador', title: 'Campus Ambassador', desc: 'Represent top brands on your campus & lead movements.' },
   { id: 'creator', title: 'Student Creator / Reel Maker', desc: 'Monetize your content & partner with national brands.' },
   { id: 'activations', title: 'Brand Activations & Events', desc: 'Host high-energy campus fests & experiential zones.' },
-  { id: 'promoter', title: 'Campus Promoter', desc: 'Drive app signups, student surveys & community engagement.' }
+  { id: 'promoter', title: 'Campus Promoter', desc: 'Drive app signups, student surveys & community engagement.' },
 ];
 
 export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, defaultRole = 'ambassador' }) => {
@@ -26,14 +27,22 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
   const [city, setCity] = useState('');
   const [collegeYear, setCollegeYear] = useState('2nd Year');
   const [instagram, setInstagram] = useState('');
+  const [selectedCommunities, setSelectedCommunities] = useState<string[]>(['Main Community']);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+  const toggleCommunity = (name: string) => {
+    setSelectedCommunities((prev) =>
+      prev.includes(name) ? prev.filter((c) => c !== name) : [...prev, name]
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName || !whatsapp || !collegeName || !city) {
-      setErrorMessage('Please fill in your name, WhatsApp number, college, and city.');
+    const digitsOnly = whatsapp.replace(/\D/g, '');
+    if (!fullName.trim() || digitsOnly.length < 10 || !collegeName.trim() || !city.trim()) {
+      setErrorMessage('Please enter your name, a valid 10-digit WhatsApp number, college name, and city.');
       return;
     }
 
@@ -46,26 +55,27 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
         id: applicationId,
         fullName: fullName.trim(),
         age: '18-24',
-        email: email.trim() || `${whatsapp.replace(/\D/g, '')}@student.genzverse.space`,
+        email: email.trim() || `${digitsOnly}@student.genzverse.space`,
         collegeName: collegeName.trim(),
         collegeYear,
         subjects: selectedRole,
         whatsapp: whatsapp.trim(),
         instagram: instagram.trim() || 'N/A',
         city: city.trim(),
-        superpower: `Applied for ${selectedRole} via Genzverse Redesigned Homepage`,
-        heardAboutUs: 'Genzverse.space Homepage',
+        communities: selectedCommunities.length > 0 ? selectedCommunities : ['Main Community'],
+        superpower: `Applied for ${selectedRole} via Genzverse Website`,
+        heardAboutUs: 'Genzverse Website',
         whyJoin: `Interested in ${selectedRole} opportunities.`,
+        source: typeof window !== 'undefined' ? window.location.pathname : '/',
         submittedAt: new Date().toISOString(),
-        synced: false
+        synced: false,
       };
 
       await saveApplicationToFirestore(payload);
       setIsSuccess(true);
     } catch (err: any) {
       console.error('Failed to submit application:', err);
-      // Even if Firestore network is unavailable, show success and provide WhatsApp fast-track
-      setIsSuccess(true);
+      setErrorMessage('Could not save your application online right now. Please tap "Fast-Track on WhatsApp" below so we do not miss you!');
     } finally {
       setIsSubmitting(false);
     }
@@ -79,18 +89,21 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
     setCollegeName('');
     setCity('');
     setInstagram('');
+    setSelectedCommunities(['Main Community']);
     onClose();
   };
 
-  const waFastTrackUrl = `https://wa.me/9316106151?text=${encodeURIComponent(
-    `Hey Genzverse Team! 👋 I want to fast-track my application as a ${selectedRole === 'ambassador' ? 'Campus Ambassador' : selectedRole}!\n\nName: ${fullName || 'Student'}\nCollege: ${collegeName || 'My College'}\nCity: ${city || 'India'}`
+  // Fixed: includes India country code +91 (919316106151) so wa.me works reliably across devices
+  const waFastTrackUrl = `${WHATSAPP_OFFICIAL_URL}?text=${encodeURIComponent(
+    `Hey Genzverse Team! 👋 I want to fast-track my application as a ${
+      selectedRole === 'ambassador' ? 'Campus Ambassador' : selectedRole
+    }!\n\nName: ${fullName || 'Student'}\nCollege: ${collegeName || 'My College'}\nCity: ${city || 'India'}\nCommunities: ${selectedCommunities.join(', ')}`
   )}`;
 
   return (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -99,19 +112,16 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
             className="fixed inset-0 bg-black/80 backdrop-blur-md"
           />
 
-          {/* Modal Container */}
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 20 }}
-            transition={{ type: "spring", stiffness: 300, damping: 28 }}
-            className="relative w-full max-w-2xl bg-[#08080C] text-white border border-[#FFB6D5]/30 rounded-3xl p-6 sm:p-8 shadow-[0_25px_60px_-15px_rgba(255,182,213,0.15)] z-10 overflow-hidden my-8 uppercase"
+            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+            className="relative w-full max-w-2xl bg-[#08080C] text-white border border-[#FFB6D5]/30 rounded-3xl p-6 sm:p-8 shadow-[0_25px_60px_-15px_rgba(255,182,213,0.15)] z-10 overflow-hidden my-8"
           >
-            {/* Top decorative pink aura */}
             <div className="absolute top-0 right-0 w-72 h-72 bg-[#FFB6D5]/10 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#FFB6D5]/5 rounded-full blur-3xl pointer-events-none" />
 
-            {/* Close Button */}
             <button
               onClick={onClose}
               className="absolute top-6 right-6 p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/70 hover:text-white transition-colors cursor-pointer z-20"
@@ -122,7 +132,6 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
 
             {!isSuccess ? (
               <div>
-                {/* Modal Header */}
                 <div className="mb-6">
                   <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#FFB6D5] bg-[#FFB6D5]/10 px-3 py-1 rounded-full mb-3 border border-[#FFB6D5]/20">
                     <SparkleDoodle className="w-3.5 h-3.5 text-[#FFB6D5]" />
@@ -132,12 +141,11 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                     Apply as a <span className="text-[#FFB6D5]">Campus Leader</span>
                   </h2>
                   <p className="text-sm text-zinc-400 mt-1.5 leading-relaxed">
-                    Zero fees. Work with Dell, Samsung & top brands. Flexible hours around your exams.
+                    Zero fees. Work with Dell, Samsung, ASUS & top brands. Flexible hours around your exams.
                   </p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  {/* Role Selector */}
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
                       Choose Your Primary Role
@@ -156,9 +164,7 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                         >
                           <div className="text-xs sm:text-sm font-bold text-white flex items-center justify-between">
                             {role.title}
-                            {selectedRole === role.id && (
-                              <span className="w-2 h-2 rounded-full bg-[#FFB6D5]" />
-                            )}
+                            {selectedRole === role.id && <span className="w-2 h-2 rounded-full bg-[#FFB6D5]" />}
                           </div>
                           <div className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">{role.desc}</div>
                         </button>
@@ -166,7 +172,32 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                     </div>
                   </div>
 
-                  {/* Form Inputs Grid */}
+                  {/* Interest Communities Selector (Aligned with Genzverse's 7 Communities) */}
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2">
+                      Select Communities You Vibe With
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {INTEREST_COMMUNITIES.map((comm) => {
+                        const active = selectedCommunities.includes(comm.name);
+                        return (
+                          <button
+                            key={comm.id}
+                            type="button"
+                            onClick={() => toggleCommunity(comm.name)}
+                            className={`text-xs px-3 py-1 rounded-full border transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#FFB6D5] text-[#08080C] border-[#FFB6D5] font-bold'
+                                : 'bg-[#12121A] text-zinc-400 border-white/10 hover:text-white'
+                            }`}
+                          >
+                            {comm.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
                       <label className="block text-xs font-medium text-zinc-300 mb-1">
@@ -178,7 +209,7 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="e.g. Aryan Sharma"
-                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5] transition-colors"
+                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5]"
                       />
                     </div>
 
@@ -192,7 +223,20 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                         value={whatsapp}
                         onChange={(e) => setWhatsapp(e.target.value)}
                         placeholder="e.g. +91 98765 43210"
-                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5] transition-colors"
+                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-300 mb-1">
+                        Email Address <span className="text-zinc-500 text-[10px]">(Recommended)</span>
+                      </label>
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@college.edu"
+                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5]"
                       />
                     </div>
 
@@ -205,8 +249,8 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                         required
                         value={collegeName}
                         onChange={(e) => setCollegeName(e.target.value)}
-                        placeholder="e.g. Delhi University / IIT / SRM"
-                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5] transition-colors"
+                        placeholder="e.g. KJ Somaiya / DU / IIT / SRM"
+                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5]"
                       />
                     </div>
 
@@ -219,19 +263,17 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                         required
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
-                        placeholder="e.g. Delhi, Mumbai, Bengaluru"
-                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5] transition-colors"
+                        placeholder="e.g. Mumbai, Delhi, Surat, Pune, Jaipur"
+                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-zinc-300 mb-1">
-                        Year of College
-                      </label>
+                      <label className="block text-xs font-medium text-zinc-300 mb-1">Year of College</label>
                       <select
                         value={collegeYear}
                         onChange={(e) => setCollegeYear(e.target.value)}
-                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFB6D5] transition-colors cursor-pointer"
+                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFB6D5] cursor-pointer"
                       >
                         <option value="1st Year">1st Year (Fresher)</option>
                         <option value="2nd Year">2nd Year (Sophomore)</option>
@@ -241,7 +283,7 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                       </select>
                     </div>
 
-                    <div>
+                    <div className="sm:col-span-2">
                       <label className="block text-xs font-medium text-zinc-300 mb-1">
                         Instagram / Portfolio <span className="text-zinc-500 text-[10px]">(Optional)</span>
                       </label>
@@ -250,7 +292,7 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                         value={instagram}
                         onChange={(e) => setInstagram(e.target.value)}
                         placeholder="@yourhandle"
-                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5] transition-colors"
+                        className="w-full bg-[#12121A] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFB6D5]"
                       />
                     </div>
                   </div>
@@ -261,18 +303,13 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                     </div>
                   )}
 
-                  {/* Submission and Fast-Track row */}
                   <div className="pt-2 flex flex-col sm:flex-row gap-3 items-center">
                     <button
                       type="submit"
                       disabled={isSubmitting}
                       className="w-full sm:flex-1 bg-[#FFB6D5] text-[#08080C] hover:bg-white font-bold py-3.5 px-6 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(255,182,213,0.3)] disabled:opacity-50"
                     >
-                      {isSubmitting ? (
-                        <>Submitting Application...</>
-                      ) : (
-                        <>Submit Application <ArrowRight size={16} /></>
-                      )}
+                      {isSubmitting ? <>Submitting Application...</> : <>Submit Application <ArrowRight size={16} /></>}
                     </button>
 
                     <a
@@ -293,12 +330,11 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                 </form>
               </div>
             ) : (
-              /* Success State */
               <div className="py-8 text-center space-y-5">
                 <div className="w-16 h-16 rounded-full bg-[#FFB6D5]/15 border border-[#FFB6D5] mx-auto flex items-center justify-center text-[#FFB6D5] shadow-[0_0_25px_rgba(255,182,213,0.3)]">
                   <CheckCircle size={32} />
                 </div>
-                
+
                 <div>
                   <h3 className="text-2xl sm:text-3xl font-bold text-white">
                     Application Received, {fullName || 'Campus Leader'}! 🎉
@@ -318,8 +354,8 @@ export const ApplyModal: React.FC<ApplyModalProps> = ({ isOpen, onClose, default
                     <span className="text-white font-semibold">{collegeName}</span>
                   </div>
                   <div className="flex items-center justify-between text-zinc-400">
-                    <span>Status:</span>
-                    <span className="text-[#FFB6D5] font-semibold">Priority Review In Progress</span>
+                    <span>Communities:</span>
+                    <span className="text-[#FFB6D5] font-semibold">{selectedCommunities.join(', ')}</span>
                   </div>
                 </div>
 

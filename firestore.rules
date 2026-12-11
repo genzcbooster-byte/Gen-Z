@@ -1,18 +1,668 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Genzverse Website (Cloud Firestore)
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// 1. Collection: /applications/{applicationId}
+//    Document ID: Client-generated unique ID (e.g. app_<timestamp>_<rand>), must equal `id`
+//    Access: Public CREATE (unauthenticated student intake); ADMIN-ONLY READ/UPDATE/DELETE (contains PII)
+//    Required Fields:
+//      - id: string (1..128, immutable, must match applicationId)
+//      - fullName: string (1..120) - Student's full name
+//      - age: string (1..30) - Student's age or age bracket (e.g. "18-24")
+//      - email: string (5..254, valid email format) - Student's email address
+//      - collegeName: string (1..200) - College or university name
+//      - collegeYear: string (1..60) - Academic year (e.g. "2nd Year")
+//      - whatsapp: string (7..25, valid phone characters) - WhatsApp / phone number
+//      - city: string (1..100) - City / State hub
+//      - superpower: string (1..300) - Primary role or superpower
+//      - submittedAt: string (ISO 8601, 20..40) or timestamp (recent on create; immutable on update)
+//      - synced: bool (must be `false` on create; admins toggle to `true` after Google Sheets sync)
+//    Optional Fields (Allowed on Create & Update):
+//      - subjects: string (0..200) - Selected role or academic stream
+//      - instagram: string (0..150) - Instagram handle or portfolio handle
+//      - heardAboutUs: string (0..200) - Acquisition channel
+//      - whyJoin: string (0..1000) - Motivation to join Genzverse
+//      - communities: list<string> (0..15 items, each 1..60 chars) - Selected interest communities
+//      - verticalInterest: string (0..100) - Optional interest in new verticals
+//      - collegeSocietyRole: string (0..150) - Optional student council / club / fest role
+//      - source: string (0..150) - Page or campaign source slug
+//    Optional Admin-Only Triage Fields (Allowed on Admin UPDATE only, forbidden on public CREATE):
+//      - status: string (enum: 'new', 'reviewing', 'shortlisted', 'approved', 'rejected')
+//      - reviewNotes: string (0..2000)
+//
+// 2. Collection: /brand_inquiries/{inquiryId}
+//    Document ID: Unique ID matching `id`
+//    Access: Public CREATE (B2B campaign brief intake); ADMIN-ONLY READ/UPDATE/DELETE (contains PII/commercial data)
+//    Required Fields:
+//      - id: string (1..128, immutable, must match inquiryId)
+//      - companyName: string (1..150)
+//      - contactName: string (1..120)
+//      - workEmail: string (5..254, valid email format)
+//      - phone: string (7..25, valid phone characters)
+//      - campaignType: string (1..120)
+//      - budgetRange: string (1..80)
+//      - targetCities: list<string> (1..20 items, each 1..80 chars)
+//      - status: string (enum: 'new', 'contacted', 'proposal_sent', 'won', 'archived'; must be 'new' on create)
+//      - submittedAt: string (ISO 8601, 20..40) or timestamp (recent on create; immutable on update)
+//      - synced: bool (must be `false` on create)
+//    Optional Fields:
+//      - timeline: string (0..150)
+//      - brief: string (0..3000)
+//      - website: string (0..500; if non-empty must be valid http:// or https:// URL)
+//      - source: string (0..150)
+//
+// 3. Collection: /vertical_waitlists/{entryId}
+//    Document ID: Unique ID matching `id`
+//    Access: Public CREATE (4 new verticals waitlist); ADMIN-ONLY READ/UPDATE/DELETE (contains PII)
+//    Required Fields:
+//      - id: string (1..128, immutable, must match entryId)
+//      - vertical: string (enum: 'talent_artist', 'travel_trips', 'city_experiences', 'career_connect')
+//      - fullName: string (1..120)
+//      - email: string (5..254, valid email format)
+//      - whatsapp: string (7..25, valid phone characters)
+//      - city: string (1..100)
+//      - status: string (enum: 'pending', 'approved', 'waitlisted', 'rejected'; must be 'pending' on create)
+//      - submittedAt: string (ISO 8601, 20..40) or timestamp (recent on create; immutable on update)
+//      - synced: bool (must be `false` on create)
+//    Optional Fields:
+//      - collegeName: string (0..200)
+//      - instagram: string (0..150)
+//      - portfolioUrl: string (0..500; if non-empty must be valid http:// or https:// URL)
+//      - talentCategory: string (0..120)
+//      - preferredDestination: string (0..150)
+//      - roleType: string (0..120)
+//      - skills: string (0..500)
+//      - whyJoin: string (0..1000)
+//      - source: string (0..150)
+//
+// 4. Collection: /sponsorship_requests/{requestId}
+//    Document ID: Unique ID matching `id`
+//    Access: Public CREATE (college fest sponsorship intake); ADMIN-ONLY READ/UPDATE/DELETE (contains PII)
+//    Required Fields:
+//      - id: string (1..128, immutable, must match requestId)
+//      - collegeName: string (1..200)
+//      - city: string (1..100)
+//      - contactName: string (1..120)
+//      - roleInCollege: string (1..120)
+//      - whatsapp: string (7..25, valid phone characters)
+//      - email: string (5..254, valid email format)
+//      - expectedFootfall: string (1..50, e.g. '500-1000', '5000+')
+//      - eventName: string (1..150)
+//      - eventDate: string (1..60)
+//      - status: string (enum: 'new', 'reviewing', 'matched', 'closed'; must be 'new' on create)
+//      - submittedAt: string (ISO 8601, 20..40) or timestamp (recent on create; immutable on update)
+//      - synced: bool (must be `false` on create)
+//    Optional Fields:
+//      - sponsorshipType: string (0..150)
+//      - notes: string (0..2000)
+//      - source: string (0..150)
+//
+// 5. Collection: /campaigns/{campaignId}
+//    Document ID: Unique ID matching `id`
+//    Access: Public READ ONLY when `isActive == true` (client queries MUST include `.where('isActive', '==', true)`);
+//            ADMIN-ONLY READ for drafts/archived (`isActive == false`) and ADMIN-ONLY CREATE/UPDATE/DELETE.
+//            Contains NO PII.
+//    Required Fields:
+//      - id: string (1..128, immutable, must match campaignId)
+//      - title: string (1..150)
+//      - city: string (1..100)
+//      - payout: string (1..100)
+//      - isActive: bool
+//      - createdAt: string (ISO 8601, 20..40) or timestamp (recent on create; immutable on update)
+//    Optional Fields:
+//      - brand: string (0..120)
+//      - eligibleColleges: list<string> (0..20 items, each 1..150 chars)
+//      - deadline: string (0..60)
+//      - category: string (0..80)
+//      - description: string (0..3000)
+//
+// 6. Collection: /admins/{uid}
+//    Document ID: Firebase Auth UID of an authorized organizer
+//    Access: Self-READ only (`request.auth.uid == uid`); ALL client writes DENIED (`if false`).
+//            Managed exclusively via Firebase Console or Admin SDK to prevent privilege escalation.
+//    Expected Fields:
+//      - active: bool (must be `true` to grant admin privileges)
+//      - email: string (optional audit metadata)
+//      - role: string (optional audit metadata, e.g. 'admin' | 'superadmin')
+//      - addedAt: string | timestamp (optional audit metadata)
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default-deny catch-all to prevent unauthorized access
-    match /{document=**} {
-      allow read, write: if false;
+
+    // ===============================================================
+    // Helper Functions — Authentication & Admin RBAC
+    // ===============================================================
+
+    // Check if the request carries a valid Firebase Auth token
+    function isAuthenticated() {
+      return request.auth != null;
     }
 
-    // Secure access control for student applications
-    match /applications/{applicationId} {
-      // Anyone is permitted to submit/create an application
-      allow create: if true;
+    // Require a verified email address on the Auth token to prevent
+    // unverified account takeover against email-based admin checks
+    function isVerifiedUser() {
+      return isAuthenticated() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true;
+    }
 
-      // Only authenticated users (organizers) can view, sync, or modify submissions
-      allow read, update, delete: if request.auth != null;
+    // Check if the authenticated user owns the target document ID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify uid field matches caller on create (for user-scoped documents)
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Verify uid field cannot be altered on update (for user-scoped documents)
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Bootstrap verified organizer email allowlist for immediate Day-1 deployment
+    // (while frontend uses Google Sign-In without a backend custom-claims issuer).
+    //
+    // CRITICAL SECURITY WARNING:
+    //   - NEVER add a wildcard `@genzverse.com` domain check here!
+    //     `genzverse.com` is owned by an UNRELATED external Web3 entity;
+    //     allowing `@genzverse.com` would grant external parties full PII access.
+    //   - ACTION REQUIRED (Founder Angel Dagliya): Replace placeholder entries
+    //     below (especially `advait@genzverse.com`) with the exact verified Google
+    //     account emails of authorized Genzverse organizers, and migrate long-term
+    //     admin management to Firebase Auth Custom Claims (`admin: true`) or the
+    //     server-managed `/admins/{uid}` registry.
+    function isBootstrappedAdminEmail() {
+      return 'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() in [
+               'genz.c.booster@gmail.com',
+               'info@genzverse.space',
+               'info@genzverse.in',
+               'advait@genzverse.com'
+             ];
+    }
+
+    // Server-managed admin registry lookup (`/admins/{uid}` with `active == true`).
+    // Short-circuited after custom claim & allowlist checks so bootstrapped/claim
+    // admins incur 0 extra Firestore document reads.
+    function isAdminRegistryActive() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', false) == true;
+    }
+
+    // Authoritative Admin Check:
+    //   1. Must be authenticated with a verified email (`email_verified == true`)
+    //   2. Must satisfy ONE trusted authority source:
+    //      a) Firebase Auth Custom Claim: `request.auth.token.admin == true` (preferred)
+    //      b) Explicit verified organizer email allowlist (Day-1 bootstrap)
+    //      c) Server-managed `/admins/{uid}` document with `active == true`
+    function isAdmin() {
+      return isVerifiedUser() && (
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        isBootstrappedAdminEmail() ||
+        isAdminRegistryActive()
+      );
+    }
+
+    // ===============================================================
+    // Helper Functions — Schema, Type, Format & Size Validation
+    // ===============================================================
+
+    // Ensure all required keys exist in incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Ensure no extraneous / undefined keys exist in incoming document
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Ensure immutable fields cannot be modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate required string field with strict min/max length bounds
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    // Validate optional string field (if present, must be string within min/max length)
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    // Validate email format and RFC-compliant bounded length (5..254)
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 5 &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate phone / WhatsApp string (7..25 chars, digits/spaces/+/()/hyphen only)
+    function isValidPhone(phone) {
+      return phone is string &&
+             phone.size() >= 7 &&
+             phone.size() <= 25 &&
+             phone.matches("^[+0-9() -]{7,25}$");
+    }
+
+    // Validate http:// or https:// URL format (blocks javascript:/data: XSS URIs)
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() >= 10 &&
+             url.size() <= 500 &&
+             url.matches("^https?://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}([:/?#][^\\s]*)?$");
+    }
+
+    // Validate optional URL field (omitted, empty string "", or valid http(s) URL)
+    function isValidOptionalUrl(data, field, maxLen) {
+      return !(field in data) ||
+             (data[field] is string &&
+              (data[field].size() == 0 ||
+               (data[field].size() <= maxLen && isValidUrl(data[field]))));
+    }
+
+    // Validate ISO 8601 date-time string format (e.g. `new Date().toISOString()`).
+    // NOTE: Regex checks format only, not calendar logic; migrating clients to
+    // Firestore `serverTimestamp()` (`timestamp` type) is recommended long-term.
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() >= 20 &&
+             dateStr.size() <= 40 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$");
+    }
+
+    // Validate Firestore timestamp is recent (within last 5 minutes and not in future)
+    function isRecent(time) {
+      return time is timestamp &&
+             time > request.time - duration.value(5, 'm') &&
+             time <= request.time;
+    }
+
+    // Accept either ISO 8601 timestamp string or native Firestore timestamp
+    function isValidTimestampField(val) {
+      return isValidDateString(val) || val is timestamp;
+    }
+
+    // On create: accept valid ISO 8601 string or a recent native Firestore timestamp
+    function isValidCreatedTimestamp(val) {
+      return isValidDateString(val) || isRecent(val);
+    }
+
+    // Deep Array Inspection helpers (pure CEL without loops)
+    // Validates every single element of a bounded list is a string within [minLen, maxLen]
+    function isValidStringItem(items, idx, minLen, maxLen) {
+      return items.size() <= idx ||
+             (items[idx] is string &&
+              items[idx].size() >= minLen &&
+              items[idx].size() <= maxLen);
+    }
+
+    function isValidStringList5(items, offset, minLen, maxLen) {
+      return isValidStringItem(items, offset + 0, minLen, maxLen) &&
+             isValidStringItem(items, offset + 1, minLen, maxLen) &&
+             isValidStringItem(items, offset + 2, minLen, maxLen) &&
+             isValidStringItem(items, offset + 3, minLen, maxLen) &&
+             isValidStringItem(items, offset + 4, minLen, maxLen);
+    }
+
+    function isValidStringList15(items, minItems, maxItems, minLen, maxLen) {
+      return items is list &&
+             items.size() >= minItems &&
+             items.size() <= maxItems &&
+             maxItems <= 15 &&
+             isValidStringList5(items, 0, minLen, maxLen) &&
+             isValidStringList5(items, 5, minLen, maxLen) &&
+             isValidStringList5(items, 10, minLen, maxLen);
+    }
+
+    function isValidStringList20(items, minItems, maxItems, minLen, maxLen) {
+      return items is list &&
+             items.size() >= minItems &&
+             items.size() <= maxItems &&
+             maxItems <= 20 &&
+             isValidStringList5(items, 0, minLen, maxLen) &&
+             isValidStringList5(items, 5, minLen, maxLen) &&
+             isValidStringList5(items, 10, minLen, maxLen) &&
+             isValidStringList5(items, 15, minLen, maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators (Invoked on BOTH Create and Update)
+    // ===============================================================
+
+    // 1. /applications/{applicationId}
+    function applicationRequiredFields() {
+      return [
+        'id', 'fullName', 'age', 'email', 'collegeName', 'collegeYear',
+        'whatsapp', 'city', 'superpower', 'submittedAt', 'synced'
+      ];
+    }
+
+    function applicationCreateAllowedFields() {
+      return [
+        'id', 'fullName', 'age', 'email', 'collegeName', 'collegeYear',
+        'subjects', 'whatsapp', 'instagram', 'city', 'superpower',
+        'heardAboutUs', 'whyJoin', 'communities', 'verticalInterest',
+        'collegeSocietyRole', 'source', 'submittedAt', 'synced'
+      ];
+    }
+
+    function applicationAdminAllowedFields() {
+      return [
+        'id', 'fullName', 'age', 'email', 'collegeName', 'collegeYear',
+        'subjects', 'whatsapp', 'instagram', 'city', 'superpower',
+        'heardAboutUs', 'whyJoin', 'communities', 'verticalInterest',
+        'collegeSocietyRole', 'source', 'submittedAt', 'synced',
+        'status', 'reviewNotes'
+      ];
+    }
+
+    function isValidApplication(data, applicationId) {
+      return hasRequiredFields(applicationRequiredFields()) &&
+             validStringLength(data, 'id', 1, 128) &&
+             data.id == applicationId &&
+             validStringLength(data, 'fullName', 1, 120) &&
+             validStringLength(data, 'age', 1, 30) &&
+             isValidEmail(data.email) &&
+             validStringLength(data, 'collegeName', 1, 200) &&
+             validStringLength(data, 'collegeYear', 1, 60) &&
+             isValidPhone(data.whatsapp) &&
+             validStringLength(data, 'city', 1, 100) &&
+             validStringLength(data, 'superpower', 1, 300) &&
+             isValidTimestampField(data.submittedAt) &&
+             data.synced is bool &&
+             isValidOptionalString(data, 'subjects', 0, 200) &&
+             isValidOptionalString(data, 'instagram', 0, 150) &&
+             isValidOptionalString(data, 'heardAboutUs', 0, 200) &&
+             isValidOptionalString(data, 'whyJoin', 0, 1000) &&
+             (!('communities' in data) || isValidStringList15(data.communities, 0, 15, 1, 60)) &&
+             isValidOptionalString(data, 'verticalInterest', 0, 100) &&
+             isValidOptionalString(data, 'collegeSocietyRole', 0, 150) &&
+             isValidOptionalString(data, 'source', 0, 150);
+    }
+
+    function isValidApplicationAdminFields(data) {
+      return (!('status' in data) ||
+              (data.status is string &&
+               data.status in ['new', 'reviewing', 'shortlisted', 'approved', 'rejected'])) &&
+             isValidOptionalString(data, 'reviewNotes', 0, 2000);
+    }
+
+    // 2. /brand_inquiries/{inquiryId}
+    function brandInquiryRequiredFields() {
+      return [
+        'id', 'companyName', 'contactName', 'workEmail', 'phone',
+        'campaignType', 'budgetRange', 'targetCities', 'status',
+        'submittedAt', 'synced'
+      ];
+    }
+
+    function brandInquiryAllowedFields() {
+      return [
+        'id', 'companyName', 'contactName', 'workEmail', 'phone',
+        'campaignType', 'budgetRange', 'targetCities', 'timeline',
+        'brief', 'website', 'source', 'status', 'submittedAt', 'synced'
+      ];
+    }
+
+    function isValidBrandInquiry(data, inquiryId) {
+      return hasRequiredFields(brandInquiryRequiredFields()) &&
+             hasOnlyAllowedFields(brandInquiryAllowedFields()) &&
+             validStringLength(data, 'id', 1, 128) &&
+             data.id == inquiryId &&
+             validStringLength(data, 'companyName', 1, 150) &&
+             validStringLength(data, 'contactName', 1, 120) &&
+             isValidEmail(data.workEmail) &&
+             isValidPhone(data.phone) &&
+             validStringLength(data, 'campaignType', 1, 120) &&
+             validStringLength(data, 'budgetRange', 1, 80) &&
+             isValidStringList20(data.targetCities, 1, 20, 1, 80) &&
+             data.status is string &&
+             data.status in ['new', 'contacted', 'proposal_sent', 'won', 'archived'] &&
+             isValidTimestampField(data.submittedAt) &&
+             data.synced is bool &&
+             isValidOptionalString(data, 'timeline', 0, 150) &&
+             isValidOptionalString(data, 'brief', 0, 3000) &&
+             isValidOptionalUrl(data, 'website', 500) &&
+             isValidOptionalString(data, 'source', 0, 150);
+    }
+
+    // 3. /vertical_waitlists/{entryId}
+    function verticalWaitlistRequiredFields() {
+      return [
+        'id', 'vertical', 'fullName', 'email', 'whatsapp',
+        'city', 'status', 'submittedAt', 'synced'
+      ];
+    }
+
+    function verticalWaitlistAllowedFields() {
+      return [
+        'id', 'vertical', 'fullName', 'email', 'whatsapp', 'city',
+        'collegeName', 'instagram', 'portfolioUrl', 'talentCategory',
+        'preferredDestination', 'roleType', 'skills', 'whyJoin',
+        'source', 'status', 'submittedAt', 'synced'
+      ];
+    }
+
+    function isValidVerticalWaitlist(data, entryId) {
+      return hasRequiredFields(verticalWaitlistRequiredFields()) &&
+             hasOnlyAllowedFields(verticalWaitlistAllowedFields()) &&
+             validStringLength(data, 'id', 1, 128) &&
+             data.id == entryId &&
+             data.vertical is string &&
+             data.vertical in ['talent_artist', 'travel_trips', 'city_experiences', 'career_connect'] &&
+             validStringLength(data, 'fullName', 1, 120) &&
+             isValidEmail(data.email) &&
+             isValidPhone(data.whatsapp) &&
+             validStringLength(data, 'city', 1, 100) &&
+             data.status is string &&
+             data.status in ['pending', 'approved', 'waitlisted', 'rejected'] &&
+             isValidTimestampField(data.submittedAt) &&
+             data.synced is bool &&
+             isValidOptionalString(data, 'collegeName', 0, 200) &&
+             isValidOptionalString(data, 'instagram', 0, 150) &&
+             isValidOptionalUrl(data, 'portfolioUrl', 500) &&
+             isValidOptionalString(data, 'talentCategory', 0, 120) &&
+             isValidOptionalString(data, 'preferredDestination', 0, 150) &&
+             isValidOptionalString(data, 'roleType', 0, 120) &&
+             isValidOptionalString(data, 'skills', 0, 500) &&
+             isValidOptionalString(data, 'whyJoin', 0, 1000) &&
+             isValidOptionalString(data, 'source', 0, 150);
+    }
+
+    // 4. /sponsorship_requests/{requestId}
+    function sponsorshipRequestRequiredFields() {
+      return [
+        'id', 'collegeName', 'city', 'contactName', 'roleInCollege',
+        'whatsapp', 'email', 'expectedFootfall', 'eventName',
+        'eventDate', 'status', 'submittedAt', 'synced'
+      ];
+    }
+
+    function sponsorshipRequestAllowedFields() {
+      return [
+        'id', 'collegeName', 'city', 'contactName', 'roleInCollege',
+        'whatsapp', 'email', 'expectedFootfall', 'eventName', 'eventDate',
+        'sponsorshipType', 'notes', 'source', 'status', 'submittedAt', 'synced'
+      ];
+    }
+
+    function isValidSponsorshipRequest(data, requestId) {
+      return hasRequiredFields(sponsorshipRequestRequiredFields()) &&
+             hasOnlyAllowedFields(sponsorshipRequestAllowedFields()) &&
+             validStringLength(data, 'id', 1, 128) &&
+             data.id == requestId &&
+             validStringLength(data, 'collegeName', 1, 200) &&
+             validStringLength(data, 'city', 1, 100) &&
+             validStringLength(data, 'contactName', 1, 120) &&
+             validStringLength(data, 'roleInCollege', 1, 120) &&
+             isValidPhone(data.whatsapp) &&
+             isValidEmail(data.email) &&
+             validStringLength(data, 'expectedFootfall', 1, 50) &&
+             validStringLength(data, 'eventName', 1, 150) &&
+             validStringLength(data, 'eventDate', 1, 60) &&
+             data.status is string &&
+             data.status in ['new', 'reviewing', 'matched', 'closed'] &&
+             isValidTimestampField(data.submittedAt) &&
+             data.synced is bool &&
+             isValidOptionalString(data, 'sponsorshipType', 0, 150) &&
+             isValidOptionalString(data, 'notes', 0, 2000) &&
+             isValidOptionalString(data, 'source', 0, 150);
+    }
+
+    // 5. /campaigns/{campaignId}
+    function campaignRequiredFields() {
+      return ['id', 'title', 'city', 'payout', 'isActive', 'createdAt'];
+    }
+
+    function campaignAllowedFields() {
+      return [
+        'id', 'title', 'brand', 'city', 'eligibleColleges',
+        'payout', 'deadline', 'category', 'description',
+        'isActive', 'createdAt'
+      ];
+    }
+
+    function isValidCampaign(data, campaignId) {
+      return hasRequiredFields(campaignRequiredFields()) &&
+             hasOnlyAllowedFields(campaignAllowedFields()) &&
+             validStringLength(data, 'id', 1, 128) &&
+             data.id == campaignId &&
+             validStringLength(data, 'title', 1, 150) &&
+             validStringLength(data, 'city', 1, 100) &&
+             validStringLength(data, 'payout', 1, 100) &&
+             data.isActive is bool &&
+             isValidTimestampField(data.createdAt) &&
+             isValidOptionalString(data, 'brand', 0, 120) &&
+             (!('eligibleColleges' in data) || isValidStringList20(data.eligibleColleges, 0, 20, 1, 150)) &&
+             isValidOptionalString(data, 'deadline', 0, 60) &&
+             isValidOptionalString(data, 'category', 0, 80) &&
+             isValidOptionalString(data, 'description', 0, 3000);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Student Ambassador / Creator / Promoter Applications (PII — Admin-only read)
+    match /applications/{applicationId} {
+      // Public create via ApplyModal without login, strictly validated
+      allow create: if hasOnlyAllowedFields(applicationCreateAllowedFields()) &&
+                       isValidApplication(request.resource.data, applicationId) &&
+                       request.resource.data.synced == false &&
+                       isValidCreatedTimestamp(request.resource.data.submittedAt);
+
+      // Strict admin-only read, update, and delete (eliminates blanket auth PII leak)
+      allow read: if isAdmin();
+
+      // Admin updates must pass full domain validator + immutable field checks
+      allow update: if isAdmin() &&
+                       hasOnlyAllowedFields(applicationAdminAllowedFields()) &&
+                       isValidApplication(request.resource.data, applicationId) &&
+                       isValidApplicationAdminFields(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['id', 'submittedAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // 2. B2B Brand Campaign Briefs (PII & Commercial Info — Admin-only read)
+    match /brand_inquiries/{inquiryId} {
+      allow create: if isValidBrandInquiry(request.resource.data, inquiryId) &&
+                       request.resource.data.status == 'new' &&
+                       request.resource.data.synced == false &&
+                       isValidCreatedTimestamp(request.resource.data.submittedAt);
+
+      allow read: if isAdmin();
+
+      allow update: if isAdmin() &&
+                       isValidBrandInquiry(request.resource.data, inquiryId) &&
+                       areImmutableFieldsUnchanged(['id', 'submittedAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // 3. New Verticals Waitlists (Talent, Travel, City Experiences, Career Connect — Admin-only read)
+    match /vertical_waitlists/{entryId} {
+      allow create: if isValidVerticalWaitlist(request.resource.data, entryId) &&
+                       request.resource.data.status == 'pending' &&
+                       request.resource.data.synced == false &&
+                       isValidCreatedTimestamp(request.resource.data.submittedAt);
+
+      allow read: if isAdmin();
+
+      allow update: if isAdmin() &&
+                       isValidVerticalWaitlist(request.resource.data, entryId) &&
+                       areImmutableFieldsUnchanged(['id', 'submittedAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // 4. College Fest & Student Council Sponsorship Requests (PII — Admin-only read)
+    match /sponsorship_requests/{requestId} {
+      allow create: if isValidSponsorshipRequest(request.resource.data, requestId) &&
+                       request.resource.data.status == 'new' &&
+                       request.resource.data.synced == false &&
+                       isValidCreatedTimestamp(request.resource.data.submittedAt);
+
+      allow read: if isAdmin();
+
+      allow update: if isAdmin() &&
+                       isValidSponsorshipRequest(request.resource.data, requestId) &&
+                       areImmutableFieldsUnchanged(['id', 'submittedAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // 5. Live Active Campaigns / Student Missions Board (Non-PII)
+    match /campaigns/{campaignId} {
+      // Students can read ONLY active campaigns (queries must filter `where('isActive', '==', true)`);
+      // Admins can read all campaigns including drafts and archived missions.
+      allow read: if (resource != null && resource.data.isActive == true) || isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidCampaign(request.resource.data, campaignId) &&
+                       isValidCreatedTimestamp(request.resource.data.createdAt);
+
+      allow update: if isAdmin() &&
+                       isValidCampaign(request.resource.data, campaignId) &&
+                       areImmutableFieldsUnchanged(['id', 'createdAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // 6. Server-Managed Admin Registry (Privilege-Escalation Resistant)
+    match /admins/{uid} {
+      // Each authenticated user may check only their own admin status doc
+      allow read: if isOwner(uid);
+
+      // Managed exclusively via Firebase Console or Admin SDK
+      allow write: if false;
+    }
+
+    // ===============================================================
+    // Default-Deny Catch-All (Blocks all unmatched paths & subcollections)
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

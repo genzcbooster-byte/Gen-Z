@@ -15,14 +15,14 @@ export const BlogPostPage = () => {
   }
 
   const currentUrl = typeof window !== 'undefined' ? window.location.href : `https://genzverse.space/blog/${post.slug}`;
-  const heroImg = post.heroImage || "https://genzverse.space/og-image.jpg";
+  const heroImg = post.heroImage || "https://genzverse.space/logo.png";
 
   useSEO({
     title: `${post.title} | Genzverse Dispatch`,
     description: post.excerpt || "Genzverse connects college students with opportunities and brands with young audiences through campus marketing and youth campaigns.",
     keywords: post.tags ? post.tags.join(', ') : "genz marketing, youth marketing india, campus activation, what is genzverse",
     image: heroImg,
-    url: currentUrl,
+    canonicalPath: `/blog/${post.slug}`,
     type: "article",
     author: post.author || "Genzverse HQ",
     publishedTime: post.date,
@@ -73,10 +73,11 @@ export const BlogPostPage = () => {
       if (!line) continue;
 
       if (line.startsWith('# ')) {
+        // SEO Fix: Use H2 inside article body since the page title already owns the single H1
         elements.push(
-          <h1 key={`h1-${key++}`} className="font-unbounded text-2xl sm:text-4xl font-extrabold text-white mt-8 mb-4 leading-tight">
+          <h2 key={`h1-${key++}`} className="font-unbounded text-2xl sm:text-3xl font-extrabold text-white mt-8 mb-4 leading-tight">
             {line.replace('# ', '')}
-          </h1>
+          </h2>
         );
       } else if (line.startsWith('## ')) {
         elements.push(

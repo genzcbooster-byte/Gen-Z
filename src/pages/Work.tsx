@@ -5,6 +5,7 @@ import { useSEO } from '../hooks/useSEO';
 import { parseMD } from '../lib/markdown';
 import { ArrowUpRight, Filter, Globe } from 'lucide-react';
 import { BRANDS } from '../data/brands';
+import { BrandInquiryModal } from '../components/BrandInquiryModal';
 
 // @ts-ignore
 import rawWork from '../content/work.md?raw';
@@ -48,6 +49,7 @@ export const Work = () => {
   });
 
   const [activeCategory, setActiveCategory] = useState<string>("All");
+  const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
   const navigate = useNavigate();
 
   // Get unique categories from campaign list
@@ -75,7 +77,7 @@ export const Work = () => {
   const gridItems = useMemo(() => Array.from({ length: totalHexagons }).map((_, i) => BRANDS[i % BRANDS.length]), [totalHexagons]);
 
   const handleBrandClick = (brandName: string) => {
-    navigate(`/zine?search=${encodeURIComponent(brandName)}`);
+    navigate(`/blog?search=${encodeURIComponent(brandName)}`);
   };
 
   return (
@@ -121,7 +123,7 @@ export const Work = () => {
             
             <div className="glass-liquid-card rounded-[2rem] p-6 hover:border-black/20 dark:hover:border-white/20 transition-all duration-300">
               <div className="text-[3rem] md:text-[3.5rem] font-soehne font-semibold text-black dark:text-white leading-none mb-1 transition-colors">
-                {workData.hero_stat2_value || "50+ Brands"}
+                {workData.hero_stat2_value || "80+ Brands"}
               </div>
               <div className="text-[0.75rem] font-soehne font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest transition-colors">
                 {workData.hero_stat2_label || "Active Clients"}
@@ -294,21 +296,31 @@ export const Work = () => {
             <div className="absolute -top-[10rem] w-[25rem] h-[25rem] bg-zinc-500/5 dark:bg-zinc-100/5 blur-[8rem] rounded-full pointer-events-none" />
             
             <h2 className="font-canela text-[3rem] md:text-[4rem] lg:text-[5rem] font-bold tracking-tight relative z-10 leading-none mb-6">
-              WANT TO BE <br />
-              <span className="italic font-light text-zinc-500 dark:text-zinc-400">The Next Hex?</span>
+              LAUNCH YOUR <br />
+              <span className="italic font-light text-zinc-500 dark:text-zinc-400">Next Campaign.</span>
             </h2>
             <p className="font-soehne text-[1.1rem] md:text-[1.25rem] font-light tracking-wide mb-[2rem] relative z-10 text-zinc-600 dark:text-zinc-400">{brandsData.cta_body || "Let's build your brand's biggest movement yet."}</p>
-            <a 
-              href={brandsData.cta_link || "https://wa.me/9316106151"} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="relative z-10 inline-block bg-black dark:bg-white text-white dark:text-black px-[3.5rem] py-[1.25rem] font-soehne font-bold uppercase tracking-widest text-[0.95rem] hover:-translate-y-[0.25rem] hover:shadow-2xl transition-all duration-300 rounded-full"
-            >
-              {brandsData.cta_button || "GET IN TOUCH →"}
-            </a>
+            <div className="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+              <button
+                onClick={() => setIsBrandModalOpen(true)}
+                className="bg-black dark:bg-[#FFB6D5] text-white dark:text-[#08080C] px-[3rem] py-[1.25rem] font-soehne font-bold uppercase tracking-widest text-[0.95rem] hover:-translate-y-[0.25rem] hover:shadow-2xl transition-all duration-300 rounded-full cursor-pointer"
+              >
+                SUBMIT CAMPAIGN BRIEF →
+              </button>
+              <a 
+                href={brandsData.cta_link || "https://wa.me/919316106151"} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="bg-transparent border border-black/20 dark:border-white/20 text-black dark:text-white px-[2.5rem] py-[1.25rem] font-soehne font-bold uppercase tracking-widest text-[0.95rem] hover:-translate-y-[0.25rem] transition-all duration-300 rounded-full"
+              >
+                WHATSAPP TEAM
+              </a>
+            </div>
           </div>
         </div>
       </section>
+
+      <BrandInquiryModal isOpen={isBrandModalOpen} onClose={() => setIsBrandModalOpen(false)} />
 
     </div>
   );

@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /organizer
+Disallow: /admin
 
 Sitemap: https://genzverse.space/sitemap.xml

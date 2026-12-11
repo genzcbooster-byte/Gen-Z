@@ -5,7 +5,7 @@ hero_subtitle: "Ready to build a movement? Whether you're a brand looking for Ge
 
 whatsapp_label: "WHATSAPP US"
 whatsapp_number: "93161-06151"
-whatsapp_link: "https://wa.me/9316106151"
+whatsapp_link: "https://wa.me/919316106151"
 
 email_label: "EMAIL US"
 email_address: "info@genzverse.space"
