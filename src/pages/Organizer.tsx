@@ -50,6 +50,7 @@ const WHITELISTED_EMAILS = [
   'info@genzverse.space',
   'info@genzverse.in',
   'angeldagliya79@gmail.com',
+  'chaityagala99@gmail.com',
 ];
 
 type OrganizerTab = 'applications' | 'brands' | 'verticals' | 'sponsorships';
