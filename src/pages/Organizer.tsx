@@ -49,7 +49,7 @@ const WHITELISTED_EMAILS = [
   'genz.c.booster@gmail.com',
   'info@genzverse.space',
   'info@genzverse.in',
-  'advait@genzverse.com',
+  'angeldagliya79@gmail.com',
 ];
 
 type OrganizerTab = 'applications' | 'brands' | 'verticals' | 'sponsorships';
